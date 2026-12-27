@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RSVP — Samuel &amp; Margaret</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --wine:#5E1626;
+    --wine-deep:#3E0D19;
+    --burgundy:#7A1F33;
+    --rose:#C9707F;
+    --pink:#F2BFC8;
+    --blush:#FBE9EC;
+    --error:#FFB3BF;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    min-height:100vh;min-height:100svh;
+    background:var(--wine);color:var(--blush);
+    font-family:'Cormorant Garamond',Georgia,serif;-webkit-font-smoothing:antialiased;
+    padding:clamp(56px,9vw,96px) 24px;
+  }
+  .wrap{width:100%;max-width:560px;margin:0 auto;text-align:center}
+
+  .names{
+    font-family:'Pinyon Script',cursive;font-weight:400;
+    font-size:clamp(38px,11vw,84px);line-height:1.15;color:#fff;white-space:nowrap;
+  }
+  .names .amp{color:var(--pink);font-size:.62em;padding:0 .1em;vertical-align:.08em}
+  .when{
+    margin-top:8px;font-size:clamp(17px,2vw,20px);font-weight:500;color:var(--blush);
+    font-variant-numeric:lining-nums;letter-spacing:.04em;
+  }
+  .divider{width:56px;height:1px;background:var(--pink);opacity:.6;margin:26px auto 28px}
+  h1{
+    font-family:'Jost',system-ui,sans-serif;font-weight:500;
+    font-size:13px;letter-spacing:.32em;text-transform:uppercase;color:var(--pink);
+  }
+  .hint{
+    margin:12px auto 0;max-width:460px;font-size:19px;font-style:italic;line-height:1.55;opacity:.92;text-wrap:balance;
+  }
+
+  /* ---------- Form ---------- */
+  form{margin-top:40px;text-align:left}
+  fieldset{border:none;margin:0 0 30px;padding:0;min-width:0}
+  legend,label.lbl{
+    display:block;margin-bottom:10px;padding:0;
+    font-family:'Jost',system-ui,sans-serif;font-size:11px;font-weight:500;
+    letter-spacing:.22em;text-transform:uppercase;color:var(--pink);
+  }
+  .opt{font-weight:400;letter-spacing:.12em;text-transform:none;font-size:12px;opacity:.75;margin-left:4px}
+  .field{margin-bottom:24px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+
+  input[type="text"],input[type="email"],input[type="tel"],textarea{
+    width:100%;padding:15px 16px;
+    font-family:'Jost',system-ui,sans-serif;font-size:16px;color:#fff;
+    background:rgba(255,255,255,.06);
+    border:1px solid rgba(242,191,200,.4);border-radius:2px;
+    outline:none;transition:border-color .25s,background .25s;
+  }
+  textarea{min-height:110px;resize:vertical;line-height:1.5}
+  input::placeholder,textarea::placeholder{color:rgba(251,233,236,.45)}
+  input:focus,textarea:focus{border-color:var(--pink);background:rgba(255,255,255,.1)}
+  [aria-invalid="true"]{border-color:var(--error)!important}
+
+  /* Accept / decline cards */
+  .choices{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .choice{position:relative;display:flex}
+  .choice span{flex:1}
+  .choice input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+  .choice span{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+    min-height:92px;padding:16px 12px;text-align:center;
+    border:1px solid rgba(242,191,200,.4);border-radius:2px;
+    background:rgba(255,255,255,.04);
+    transition:background .25s,border-color .25s,color .25s;
+    font-size:21px;color:var(--blush);line-height:1.2;
+  }
+  .choice small{
+    font-family:'Jost',system-ui,sans-serif;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;opacity:.75;
+  }
+  .choice input:hover + span{border-color:var(--pink)}
+  .choice input:focus-visible + span{outline:2px solid #fff;outline-offset:3px}
+  .choice input:checked + span{background:var(--pink);border-color:var(--pink);color:var(--wine-deep)}
+  .choices[aria-invalid="true"] .choice span{border-color:var(--error)}
+
+  /* Event checkboxes */
+  .events{display:grid;gap:10px}
+  .event{
+    display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;
+    padding:14px 16px;border:1px solid rgba(242,191,200,.3);border-radius:2px;
+    background:rgba(255,255,255,.04);cursor:pointer;transition:border-color .25s,background .25s;
+  }
+  .event:hover{border-color:var(--pink)}
+  .event input{
+    appearance:none;-webkit-appearance:none;width:20px;height:20px;margin:0;cursor:pointer;
+    border:1px solid var(--pink);border-radius:2px;display:grid;place-content:center;
+  }
+  .event input::after{
+    content:"";width:10px;height:6px;border-left:2px solid var(--wine-deep);border-bottom:2px solid var(--wine-deep);
+    transform:rotate(-45deg) translate(1px,-1px);opacity:0;
+  }
+  .event input:checked{background:var(--pink)}
+  .event input:checked::after{opacity:1}
+  .event input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  .event:has(input:checked){border-color:var(--pink);background:rgba(242,191,200,.1)}
+  .event .t{font-size:20px;color:#fff;line-height:1.25}
+  .event .d{display:block;font-family:'Jost',system-ui,sans-serif;font-size:12px;letter-spacing:.06em;color:var(--blush);opacity:.75;margin-top:2px}
+  .events[aria-invalid="true"] .event{border-color:var(--error)}
+
+  /* Parking permit */
+  .permit{display:none;margin:-6px 0 30px;padding:20px 18px 4px;border:1px dashed rgba(242,191,200,.4);border-radius:2px}
+  .white-selected .permit{display:block}
+  .permit legend.q{
+    float:left;width:100%;margin:0;padding:0;
+    font-family:'Cormorant Garamond',Georgia,serif;font-size:20px;font-weight:500;
+    letter-spacing:0;text-transform:none;color:#fff;line-height:1.4;
+  }
+  .permit legend.q + *{clear:both}
+  .permit .q small{display:block;margin-top:6px;font-family:'Jost',system-ui,sans-serif;font-weight:400;font-size:13px;letter-spacing:.02em;text-transform:none;color:var(--blush);opacity:.85;line-height:1.55}
+  .permit .choices{margin-top:0;padding-top:18px}
+  .permit .choice span{min-height:56px;font-size:18px}
+  .reg-field{display:none;margin-top:18px}
+  .driving .reg-field{display:block}
+  #vehicleReg{text-transform:uppercase;letter-spacing:.12em;font-weight:500}
+  #vehicleReg::placeholder{letter-spacing:.12em;text-transform:none}
+  .permit .error{margin-bottom:12px}
+  .permit-gap{height:14px}
+
+  .attending-only{display:none}
+  .attending .attending-only{display:block}
+
+  .error{
+    display:none;margin-top:8px;
+    font-family:'Jost',system-ui,sans-serif;font-size:13px;color:var(--error);
+  }
+  .error.show{display:block}
+  .form-error{
+    display:none;margin-bottom:22px;padding:12px 14px;text-align:center;
+    border:1px solid var(--error);color:var(--error);
+    font-family:'Jost',system-ui,sans-serif;font-size:14px;
+  }
+  .form-error.show{display:block}
+
+  .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+
+  button[type="submit"]{
+    width:100%;margin-top:6px;padding:17px 20px;
+    font-family:'Jost',system-ui,sans-serif;font-size:12px;font-weight:500;
+    letter-spacing:.28em;text-transform:uppercase;
+    color:var(--wine-deep);background:var(--pink);
+    border:none;border-radius:2px;cursor:pointer;transition:background .25s;
+  }
+  button[type="submit"]:hover{background:#fff}
+  button[type="submit"]:focus-visible{outline:2px solid #fff;outline-offset:3px}
+  button[type="submit"][disabled]{opacity:.7;cursor:wait}
+
+  .back{margin-top:30px;font-size:19px;font-style:italic;color:var(--blush)}
+  .back a{
+    font-family:'Jost',system-ui,sans-serif;font-style:normal;font-size:11px;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--pink);text-decoration:none;border-bottom:1px solid rgba(242,191,200,.45);padding-bottom:3px;margin-left:6px;white-space:nowrap;
+  }
+  .back a:hover{color:#fff;border-color:#fff}
+
+  /* ---------- Thank-you state ---------- */
+  .thanks{display:none;margin-top:40px}
+  .done .thanks{display:block}
+  .done form,.done .intro{display:none}
+  .thanks .big{font-family:'Pinyon Script',cursive;font-size:clamp(46px,9vw,64px);color:#fff;line-height:1.1}
+  .thanks p{margin-top:16px;font-size:20px;line-height:1.6;text-wrap:balance}
+  .thanks .sub{font-style:italic;opacity:.85;font-size:18px}
+
+  @media (max-width:520px){
+    .row2{grid-template-columns:1fr}
+    .choice span{min-height:84px;font-size:19px}
+  }
+</style>
+</head>
+<body>
+
+<main class="wrap" id="page">
+  <div class="names">Samuel <span class="amp">&amp;</span> Margaret</div>
+  <p class="when">Thursday, 25th March 2027 · London</p>
+  <div class="divider"></div>
+
+  <div class="intro">
+    <h1>RSVP</h1>
+    <p class="hint">Please let us know if you can join us. Once your RSVP has been confirmed, we’ll email you your log-in details for the wedding website.</p>
+  </div>
+
+  <form id="rsvp" novalidate>
+    <div class="form-error" id="form-error" role="alert"></div>
+
+    <!-- Spam trap: real guests never see or fill this -->
+    <div class="hp" aria-hidden="true">
+      <label for="website">Leave this empty</label>
+      <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+    </div>
+
+    <div class="row2">
+      <div class="field">
+        <label class="lbl" for="firstName">First name</label>
+        <input type="text" id="firstName" name="firstName" autocomplete="given-name" aria-describedby="firstName-error">
+        <span class="error" id="firstName-error">Please enter your first name.</span>
+      </div>
+      <div class="field">
+        <label class="lbl" for="lastName">Last name</label>
+        <input type="text" id="lastName" name="lastName" autocomplete="family-name" aria-describedby="lastName-error">
+        <span class="error" id="lastName-error">Please enter your last name.</span>
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="lbl" for="email">Email</label>
+      <input type="email" id="email" name="email" autocomplete="email" inputmode="email" placeholder="you@example.com" aria-describedby="email-error email-help">
+      <span class="error" id="email-error">Please enter a valid email address.</span>
+    </div>
+
+    <div class="field">
+      <label class="lbl" for="phone">Phone <span class="opt">(optional)</span></label>
+      <input type="tel" id="phone" name="phone" autocomplete="tel" inputmode="tel">
+    </div>
+
+    <fieldset>
+      <legend>Will you be joining us?</legend>
+      <div class="choices" id="attending-group" role="radiogroup" aria-describedby="attending-error">
+        <label class="choice">
+          <input type="radio" name="attending" value="yes">
+          <span>Joyfully accept<small>I’ll be there</small></span>
+        </label>
+        <label class="choice">
+          <input type="radio" name="attending" value="no">
+          <span>Regretfully decline<small>I can’t make it</small></span>
+        </label>
+      </div>
+      <span class="error" id="attending-error">Please let us know if you can attend.</span>
+    </fieldset>
+
+    <div class="attending-only">
+      <fieldset>
+        <legend>Which celebrations will you attend?</legend>
+        <div class="events" id="events-group" aria-describedby="events-error">
+          <label class="event">
+            <input type="checkbox" name="events" value="white_wedding" checked>
+            <span><span class="t">White Wedding Ceremony</span><span class="d">12:00 PM · Elim Church Leytonstone</span></span>
+          </label>
+          <label class="event">
+            <input type="checkbox" name="events" value="traditional_reception" checked>
+            <span><span class="t">Traditional Wedding &amp; Reception</span><span class="d">3:30 PM · Regency Banqueting Suite</span></span>
+          </label>
+        </div>
+        <span class="error" id="events-error">Please choose at least one celebration.</span>
+      </fieldset>
+
+      <!-- Parking permit (only if attending the White Wedding) -->
+      <fieldset class="permit" id="permit">
+        <legend class="q">Will you be driving to the church?
+          <small>Parking near Elim Church needs a residential permit (approx. £6). Add your vehicle registration and we’ll arrange your permit.</small>
+        </legend>
+        <div class="choices" id="driving-group" role="radiogroup" aria-describedby="driving-error">
+          <label class="choice"><input type="radio" name="driving" value="yes"><span>Yes, I’ll drive</span></label>
+          <label class="choice"><input type="radio" name="driving" value="no"><span>No</span></label>
+        </div>
+        <span class="error" id="driving-error">Please let us know if you’ll be driving.</span>
+        <div class="reg-field">
+          <label class="lbl" for="vehicleReg">Vehicle registration</label>
+          <input type="text" id="vehicleReg" name="vehicleReg" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="10" placeholder="e.g. AB12 CDE" aria-describedby="vehicleReg-error">
+          <span class="error" id="vehicleReg-error">Please enter your vehicle registration.</span>
+        </div>
+        <div class="permit-gap"></div>
+      </fieldset>
+
+      <div class="field">
+        <label class="lbl" for="dietary">Dietary requirements <span class="opt">(optional)</span></label>
+        <input type="text" id="dietary" name="dietary" placeholder="e.g. vegetarian, nut allergy">
+      </div>
+    </div>
+
+    <div class="field">
+      <label class="lbl" for="message">A note for the couple <span class="opt">(optional)</span></label>
+      <textarea id="message" name="message" placeholder="Share a message or well wishes"></textarea>
+    </div>
+
+    <button type="submit" id="submit">Send RSVP</button>
+  </form>
+
+  <!-- Shown after a successful RSVP -->
+  <div class="thanks" id="thanks" role="status" tabindex="-1">
+    <div class="big" id="thanks-title">Thank you</div>
+    <p id="thanks-msg"></p>
+    <p class="sub" id="thanks-sub"></p>
+  </div>
+
+  <p class="back">Already have your log-in? <a href="index.html">Enter the site</a></p>
+</main>
+
+<script>
+(() => {
+  /*
+   * Connect this to your backend / database.
+   * It receives one RSVP and must return true if it was saved.
+   *
+   * Data sent (JSON):
+   * {
+   *   firstName: "Ada", lastName: "Okafor",
+   *   email: "ada@example.com", phone: "07…" | "",
+   *   attending: "yes" | "no",
+   *   events: ["white_wedding", "traditional_reception"],   // [] if not attending
+   *   dietary: "" , message: "",
+   *   needsParkingPermit: true,        // driving to the White Wedding
+   *   vehicleReg: "AB12 CDE",          // "" if not driving
+   *   submittedAt: "2027-01-05T18:22:10.000Z"
+   * }
+   *
+   * Suggested: save with status "pending". The admin portal sets it to "confirmed"
+   * and emails the guest their log-in details.
+   *
+   * Until it's connected, this just pretends to save so the page can be previewed.
+   */
+  async function submitRSVP(data) {
+    // Example:
+    // const res = await fetch('/api/rsvp', {
+    //   method: 'POST',
+    //   headers: { 'Content-Type': 'application/json' },
+    //   body: JSON.stringify(data)
+    // });
+    // if (res.status === 409) throw new Error('duplicate');   // email already used
+    // return res.ok;
+    await new Promise(r => setTimeout(r, 700));
+    return true;
+  }
+
+  const page = document.getElementById('page');
+  const form = document.getElementById('rsvp');
+  const submit = document.getElementById('submit');
+  const formError = document.getElementById('form-error');
+  const $ = id => document.getElementById(id);
+
+  // Show event + dietary questions only when accepting
+  form.addEventListener('change', e => {
+    if (e.target.name === 'attending') {
+      form.classList.toggle('attending', e.target.value === 'yes');
+      setErr('attending', false);
+    }
+    if (e.target.name === 'events') setErr('events', false);
+    if (e.target.name === 'driving') {
+      form.classList.toggle('driving', e.target.value === 'yes');
+      setErr('driving', false);
+    }
+    syncPermit();
+  });
+  function syncPermit() {
+    const white = form.querySelector('input[name=events][value=white_wedding]').checked;
+    form.classList.toggle('white-selected', white);
+  }
+  syncPermit();
+  document.getElementById('vehicleReg').addEventListener('input', () => setErr('vehicleReg', false));
+
+  function setErr(key, on) {
+    const target = key === 'attending' ? $('attending-group') : key === 'events' ? $('events-group')
+                 : key === 'driving' ? $('driving-group') : $(key);
+    target.setAttribute('aria-invalid', on ? 'true' : 'false');
+    $(key + '-error').classList.toggle('show', on);
+  }
+  ['firstName', 'lastName', 'email'].forEach(id =>
+    $(id).addEventListener('input', () => { setErr(id, false); formError.classList.remove('show'); })
+  );
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    formError.classList.remove('show');
+
+    // Spam trap
+    if ($('website').value) return;
+
+    const fd = new FormData(form);
+    const v = k => (fd.get(k) || '').toString().trim();
+    const attending = fd.get('attending');
+    const events = attending === 'yes' ? fd.getAll('events') : [];
+    const askPermit = events.includes('white_wedding');
+    const driving = askPermit ? fd.get('driving') : null;
+    const reg = v('vehicleReg').toUpperCase().replace(/\s+/g, ' ');
+
+    const checks = [
+      ['firstName', !!v('firstName')],
+      ['lastName', !!v('lastName')],
+      ['email', /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('email'))],
+      ['attending', !!attending],
+      ['events', attending !== 'yes' || events.length > 0],
+      ['driving', !askPermit || !!driving],
+      ['vehicleReg', driving !== 'yes' || /^[A-Z0-9]{2,8}$/.test(reg.replace(/ /g, ''))],
+    ];
+    let first = null;
+    checks.forEach(([k, ok]) => { setErr(k, !ok); if (!ok && !first) first = k; });
+    if (first) {
+      const el = first === 'attending' ? form.querySelector('[name=attending]')
+               : first === 'events' ? form.querySelector('[name=events]')
+               : first === 'driving' ? form.querySelector('[name=driving]') : $(first);
+      el.focus();
+      return;
+    }
+
+    const data = {
+      firstName: v('firstName'),
+      lastName: v('lastName'),
+      email: v('email').toLowerCase(),
+      phone: v('phone'),
+      attending,
+      events,
+      dietary: attending === 'yes' ? v('dietary') : '',
+      needsParkingPermit: driving === 'yes',
+      vehicleReg: driving === 'yes' ? reg : '',
+      message: v('message'),
+      submittedAt: new Date().toISOString(),
+    };
+
+    submit.disabled = true;
+    submit.textContent = 'Sending…';
+    try {
+      const ok = await submitRSVP(data);
+      if (!ok) throw new Error('failed');
+      if (attending === 'yes') {
+        $('thanks-title').textContent = 'Thank you, ' + data.firstName;
+        $('thanks-msg').textContent = "We’ve received your RSVP and can’t wait to celebrate with you.";
+        $('thanks-sub').textContent = 'Once your RSVP has been confirmed, your log-in details for the wedding website will be sent to ' + data.email + '.';
+      } else {
+        $('thanks-title').textContent = 'Thank you, ' + data.firstName;
+        $('thanks-msg').textContent = "We’re sorry you can’t make it, and thank you for letting us know.";
+        $('thanks-sub').textContent = 'You will be missed.';
+      }
+      page.classList.add('done');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      $('thanks').focus({ preventScroll: true });
+    } catch (err) {
+      formError.textContent = err.message === 'duplicate'
+        ? 'An RSVP has already been sent with this email address. If you need to change it, please contact the couple.'
+        : 'Something went wrong sending your RSVP. Please try again.';
+      formError.classList.add('show');
+      submit.disabled = false;
+      submit.textContent = 'Send RSVP';
+    }
+  });
+})();
+</script>
+</body>
+</html>
