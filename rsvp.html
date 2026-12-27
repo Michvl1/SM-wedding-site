@@ -205,25 +205,25 @@
     <div class="row2">
       <div class="field">
         <label class="lbl" for="firstName">First name</label>
-        <input type="text" id="firstName" name="firstName" autocomplete="given-name" aria-describedby="firstName-error">
+        <input type="text" id="firstName" name="firstName" maxlength="80" autocomplete="given-name" aria-describedby="firstName-error">
         <span class="error" id="firstName-error">Please enter your first name.</span>
       </div>
       <div class="field">
         <label class="lbl" for="lastName">Last name</label>
-        <input type="text" id="lastName" name="lastName" autocomplete="family-name" aria-describedby="lastName-error">
+        <input type="text" id="lastName" name="lastName" maxlength="80" autocomplete="family-name" aria-describedby="lastName-error">
         <span class="error" id="lastName-error">Please enter your last name.</span>
       </div>
     </div>
 
     <div class="field">
       <label class="lbl" for="email">Email</label>
-      <input type="email" id="email" name="email" autocomplete="email" inputmode="email" placeholder="you@example.com" aria-describedby="email-error email-help">
+      <input type="email" id="email" name="email" maxlength="254" autocomplete="email" inputmode="email" placeholder="you@example.com" aria-describedby="email-error email-help">
       <span class="error" id="email-error">Please enter a valid email address.</span>
     </div>
 
     <div class="field">
       <label class="lbl" for="phone">Phone <span class="opt">(optional)</span></label>
-      <input type="tel" id="phone" name="phone" autocomplete="tel" inputmode="tel">
+      <input type="tel" id="phone" name="phone" maxlength="40" autocomplete="tel" inputmode="tel">
     </div>
 
     <fieldset>
@@ -277,13 +277,13 @@
 
       <div class="field">
         <label class="lbl" for="dietary">Dietary requirements <span class="opt">(optional)</span></label>
-        <input type="text" id="dietary" name="dietary" placeholder="e.g. vegetarian, nut allergy">
+        <input type="text" id="dietary" name="dietary" maxlength="300" placeholder="e.g. vegetarian, nut allergy">
       </div>
     </div>
 
     <div class="field">
       <label class="lbl" for="message">A note for the couple <span class="opt">(optional)</span></label>
-      <textarea id="message" name="message" placeholder="Share a message or well wishes"></textarea>
+      <textarea id="message" name="message" maxlength="2000" placeholder="Share a message or well wishes"></textarea>
     </div>
 
     <button type="submit" id="submit">Send RSVP</button>
@@ -299,39 +299,55 @@
   <p class="back">Already have your log-in? <a href="index.html">Enter the site</a></p>
 </main>
 
+<script src="firebase-config.js"></script>
 <script>
 (() => {
   /*
-   * Connect this to your backend / database.
-   * It receives one RSVP and must return true if it was saved.
+   * Saves one RSVP to Firestore: collection "rsvps", document ID = the guest's email (lower case).
+   * Settings live in firebase-config.js. Until they're filled in, this runs in preview mode
+   * and saves nothing.
    *
-   * Data sent (JSON):
+   * Document saved:
    * {
-   *   firstName: "Ada", lastName: "Okafor",
-   *   email: "ada@example.com", phone: "07…" | "",
+   *   firstName, lastName, email, phone,
    *   attending: "yes" | "no",
    *   events: ["white_wedding", "traditional_reception"],   // [] if not attending
-   *   dietary: "" , message: "",
-   *   needsParkingPermit: true,        // driving to the White Wedding
-   *   vehicleReg: "AB12 CDE",          // "" if not driving
-   *   submittedAt: "2027-01-05T18:22:10.000Z"
+   *   dietary, message,
+   *   needsParkingPermit: true | false,
+   *   vehicleReg: "AB12 CDE" | "",
+   *   status: "pending",                                    // the admin portal changes this
+   *   submittedAt: <server timestamp>
    * }
-   *
-   * Suggested: save with status "pending". The admin portal sets it to "confirmed"
-   * and emails the guest their log-in details.
-   *
-   * Until it's connected, this just pretends to save so the page can be previewed.
    */
+  const FB = window.FIREBASE_CONFIG;
+  const FIREBASE_LIVE = !!(FB && FB.apiKey && !FB.apiKey.startsWith('YOUR_'));
+
   async function submitRSVP(data) {
-    // Example:
-    // const res = await fetch('/api/rsvp', {
-    //   method: 'POST',
-    //   headers: { 'Content-Type': 'application/json' },
-    //   body: JSON.stringify(data)
-    // });
-    // if (res.status === 409) throw new Error('duplicate');   // email already used
-    // return res.ok;
-    await new Promise(r => setTimeout(r, 700));
+    if (!FIREBASE_LIVE) {                       // preview mode
+      await new Promise(r => setTimeout(r, 700));
+      return true;
+    }
+    const v = window.FIREBASE_SDK_VERSION;
+    const [appMod, fs] = await Promise.all([
+      import(`https://www.gstatic.com/firebasejs/${v}/firebase-app.js`),
+      import(`https://www.gstatic.com/firebasejs/${v}/firebase-firestore.js`),
+    ]);
+    const app = appMod.getApps()[0] || appMod.initializeApp(FB);
+    const db = fs.getFirestore(app);
+
+    const { submittedAt, ...fields } = data;
+    try {
+      await fs.setDoc(fs.doc(db, 'rsvps', data.email), {
+        ...fields,
+        status: 'pending',
+        submittedAt: fs.serverTimestamp(),
+      });
+    } catch (err) {
+      // The rules only allow creating a new RSVP. If one already exists for this email,
+      // Firestore refuses the write with "permission-denied".
+      if (err && err.code === 'permission-denied') throw new Error('duplicate');
+      throw err;
+    }
     return true;
   }
 
@@ -389,7 +405,7 @@
     const checks = [
       ['firstName', !!v('firstName')],
       ['lastName', !!v('lastName')],
-      ['email', /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v('email'))],
+      ['email', /^[^\s@\/]+@[^\s@\/]+\.[^\s@\/]+$/.test(v('email'))],
       ['attending', !!attending],
       ['events', attending !== 'yes' || events.length > 0],
       ['driving', !askPermit || !!driving],
