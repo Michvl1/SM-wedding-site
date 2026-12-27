@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Samuel &amp; Margaret — Enter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --wine:#5E1626;
+    --wine-deep:#3E0D19;
+    --burgundy:#7A1F33;
+    --rose:#C9707F;
+    --pink:#F2BFC8;
+    --blush:#FBE9EC;
+    --error:#FFB3BF;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{min-height:100%}
+  body{
+    min-height:100vh;min-height:100svh;
+    background:var(--wine);
+    color:var(--blush);
+    font-family:'Cormorant Garamond',Georgia,serif;
+    -webkit-font-smoothing:antialiased;
+    display:flex;align-items:center;justify-content:center;
+    padding:48px 24px;
+  }
+
+  .login{width:100%;max-width:720px;text-align:center}
+  form,.hint{max-width:420px;margin-left:auto;margin-right:auto}
+  .hint{text-wrap:balance}
+
+  .names{
+    font-family:'Pinyon Script',cursive;font-weight:400;
+    font-size:clamp(38px,11vw,88px);line-height:1.15;color:#fff;white-space:nowrap;
+  }
+  .names .amp{color:var(--pink);font-size:.62em;padding:0 .1em;vertical-align:.08em}
+
+  .divider{width:56px;height:1px;background:var(--pink);opacity:.6;margin:26px auto 28px}
+
+  h1{
+    font-family:'Jost',system-ui,sans-serif;font-weight:500;
+    font-size:13px;letter-spacing:.32em;text-transform:uppercase;color:var(--pink);
+  }
+  .hint{
+    margin-top:12px;font-size:19px;font-style:italic;line-height:1.5;color:var(--blush);opacity:.9;
+  }
+
+  form{margin-top:36px;text-align:left}
+  .field{margin-bottom:22px}
+  label{
+    display:block;margin-bottom:8px;
+    font-family:'Jost',system-ui,sans-serif;font-size:11px;font-weight:500;
+    letter-spacing:.22em;text-transform:uppercase;color:var(--pink);
+  }
+  .input-wrap{position:relative}
+  input{
+    width:100%;padding:15px 16px;
+    font-family:'Jost',system-ui,sans-serif;font-size:16px;color:#fff;
+    background:rgba(255,255,255,.06);
+    border:1px solid rgba(242,191,200,.4);border-radius:2px;
+    outline:none;transition:border-color .25s,background .25s;
+  }
+  input::placeholder{color:rgba(251,233,236,.45)}
+  input:focus{border-color:var(--pink);background:rgba(255,255,255,.1)}
+  input[aria-invalid="true"]{border-color:var(--error)}
+  #password{padding-right:68px}
+
+  .toggle{
+    position:absolute;right:6px;top:50%;transform:translateY(-50%);
+    background:none;border:none;cursor:pointer;padding:8px 10px;
+    font-family:'Jost',system-ui,sans-serif;font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;
+    color:var(--pink);
+  }
+  .toggle:focus-visible{outline:1px solid var(--pink)}
+
+  .error{
+    display:none;margin-top:8px;
+    font-family:'Jost',system-ui,sans-serif;font-size:13px;color:var(--error);
+  }
+  .error.show{display:block}
+  .form-error{
+    display:none;margin-bottom:20px;padding:12px 14px;text-align:center;
+    border:1px solid var(--error);color:var(--error);
+    font-family:'Jost',system-ui,sans-serif;font-size:14px;
+  }
+  .form-error.show{display:block}
+
+  button[type="submit"]{
+    width:100%;margin-top:8px;padding:17px 20px;
+    font-family:'Jost',system-ui,sans-serif;font-size:12px;font-weight:500;
+    letter-spacing:.28em;text-transform:uppercase;
+    color:var(--wine-deep);background:var(--pink);
+    border:none;border-radius:2px;cursor:pointer;
+    transition:background .25s,transform .25s;
+  }
+  button[type="submit"]:hover{background:#fff}
+  button[type="submit"]:active{transform:translateY(1px)}
+  button[type="submit"]:focus-visible{outline:2px solid #fff;outline-offset:3px}
+  button[type="submit"][disabled]{opacity:.7;cursor:wait}
+</style>
+</head>
+<body>
+
+<main class="login">
+  <div class="names">Samuel <span class="amp">&amp;</span> Margaret</div>
+  <div class="divider"></div>
+
+  <h1>Enter to unlock</h1>
+  <p class="hint">Use the email and password from your RSVP confirmation email</p>
+
+  <form id="login" novalidate>
+    <div class="form-error" id="form-error" role="alert"></div>
+
+    <div class="field">
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="you@example.com" aria-describedby="email-error">
+      <span class="error" id="email-error">Please enter the email address from your RSVP.</span>
+    </div>
+
+    <div class="field">
+      <label for="password">Password</label>
+      <div class="input-wrap">
+        <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Password" aria-describedby="password-error">
+        <button type="button" class="toggle" id="toggle" aria-controls="password" aria-label="Show password">Show</button>
+      </div>
+      <span class="error" id="password-error">Please enter your password.</span>
+    </div>
+
+    <button type="submit" id="submit">Unlock the site</button>
+  </form>
+</main>
+
+<script>
+(() => {
+  const form = document.getElementById('login');
+  const email = document.getElementById('email');
+  const password = document.getElementById('password');
+  const submit = document.getElementById('submit');
+  const formError = document.getElementById('form-error');
+  const toggle = document.getElementById('toggle');
+
+  // Page guests go to once unlocked
+  const HOME = 'home.html';
+
+  /*
+   * Connect this to your real login check (your backend / RSVP system).
+   * It must return true when the email and password match, false otherwise.
+   * Until it's connected, any email + password is accepted so the design can be previewed.
+   * A check written only in this page's code is NOT secure — anyone can read it.
+   */
+  async function checkLogin(emailValue, passwordValue) {
+    // Example:
+    // const res = await fetch('/api/login', {
+    //   method: 'POST',
+    //   headers: {'Content-Type': 'application/json'},
+    //   body: JSON.stringify({ email: emailValue, password: passwordValue })
+    // });
+    // return res.ok;
+    return true;
+  }
+
+  toggle.addEventListener('click', () => {
+    const show = password.type === 'password';
+    password.type = show ? 'text' : 'password';
+    toggle.textContent = show ? 'Hide' : 'Show';
+    toggle.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+  });
+
+  function setError(input, on) {
+    input.setAttribute('aria-invalid', on ? 'true' : 'false');
+    document.getElementById(input.id + '-error').classList.toggle('show', on);
+  }
+  [email, password].forEach(i => i.addEventListener('input', () => {
+    setError(i, false); formError.classList.remove('show');
+  }));
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    formError.classList.remove('show');
+
+    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim());
+    const passOk = password.value.length > 0;
+    setError(email, !emailOk);
+    setError(password, !passOk);
+    if (!emailOk) return email.focus();
+    if (!passOk) return password.focus();
+
+    submit.disabled = true;
+    submit.textContent = 'Unlocking…';
+    try {
+      const ok = await checkLogin(email.value.trim(), password.value);
+      if (ok) {
+        window.location.href = HOME;
+        return;
+      }
+      formError.textContent = "Those details don't match our guest list. Please check your RSVP confirmation email.";
+      formError.classList.add('show');
+    } catch {
+      formError.textContent = 'Something went wrong. Please try again.';
+      formError.classList.add('show');
+    }
+    submit.disabled = false;
+    submit.textContent = 'Unlock the site';
+  });
+})();
+</script>
+</body>
+</html>
