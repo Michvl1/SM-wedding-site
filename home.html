@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Samuel &amp; Margaret — 25th March 2027</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Cormorant+Garamond:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --wine:#5E1626;
+    --wine-deep:#3E0D19;
+    --burgundy:#7A1F33;
+    --rose:#C9707F;
+    --pink:#F2BFC8;
+    --blush:#FBE9EC;
+    --slide-ms:6500;   /* time each photo shows */
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:var(--wine-deep)}
+  body{font-family:'Cormorant Garamond',Georgia,serif;color:#fff;-webkit-font-smoothing:antialiased}
+
+  /* ---------- LANDING ---------- */
+  .landing{
+    position:relative;height:100vh;height:100svh;min-height:520px;
+    overflow:hidden;isolation:isolate;
+    display:flex;align-items:center;justify-content:center;text-align:center;
+  }
+
+  /* Slides */
+  .slides{position:absolute;inset:0;z-index:-2}
+  .slide{
+    position:absolute;inset:0;
+    background-size:cover;background-position:center;
+    opacity:0;transform:scale(1.08);
+    transition:opacity 1.8s ease, transform 9s ease-out;
+    will-change:opacity,transform;
+  }
+  .slide.active{opacity:1;transform:scale(1)}
+
+  /* Placeholder colours until real photos are added */
+  .ph1{background:radial-gradient(ellipse at 30% 30%,#C9707F 0%,transparent 55%),linear-gradient(160deg,#7A1F33,#3E0D19)}
+  .ph2{background:radial-gradient(ellipse at 70% 20%,#F2BFC8 0%,transparent 50%),linear-gradient(200deg,#9A3B4E,#4A1220)}
+  .ph3{background:radial-gradient(ellipse at 50% 80%,#E8A3B0 0%,transparent 55%),linear-gradient(140deg,#5E1626,#2E0912)}
+  .ph4{background:radial-gradient(ellipse at 20% 70%,#F2BFC8 0%,transparent 45%),linear-gradient(180deg,#8B2A3F,#3E0D19)}
+  .ph5{background:radial-gradient(ellipse at 80% 60%,#C9707F 0%,transparent 55%),linear-gradient(120deg,#3E0D19,#7A1F33)}
+  .ph6{background:radial-gradient(ellipse at 40% 20%,#FBE9EC 0%,transparent 40%),linear-gradient(170deg,#A44A5C,#4A1220)}
+  .ph7{background:radial-gradient(ellipse at 60% 40%,#D98A9A 0%,transparent 55%),linear-gradient(220deg,#6B1E2E,#2E0912)}
+
+  /* Tint so the text always reads, with a burgundy wash */
+  .shade{
+    position:absolute;inset:0;z-index:-1;pointer-events:none;
+    background:
+      radial-gradient(ellipse 70% 55% at 50% 50%, rgba(30,6,12,.45), transparent 75%),
+      linear-gradient(180deg, rgba(62,13,25,.45) 0%, rgba(62,13,25,.15) 40%, rgba(62,13,25,.6) 100%);
+  }
+  .frame{
+    position:absolute;inset:22px;border:1px solid rgba(242,191,200,.4);pointer-events:none;z-index:1;
+  }
+
+  /* Text */
+  .title{padding:0 24px;position:relative;z-index:2}
+  .names{
+    font-family:'Pinyon Script',cursive;font-weight:400;
+    font-size:clamp(66px,12.5vw,168px);line-height:1.08;
+    color:#fff;
+    text-shadow:0 2px 30px rgba(30,6,12,.45);
+    opacity:0;animation:rise 1.4s .3s ease forwards;
+  }
+  .names .amp{color:var(--pink);font-size:.62em;padding:0 .12em;vertical-align:.08em}
+  .date{
+    margin-top:clamp(10px,2vw,22px);
+    font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;
+    font-size:clamp(17px,2.2vw,24px);letter-spacing:.32em;text-transform:uppercase;
+    color:var(--blush);font-variant-numeric:lining-nums;
+    text-shadow:0 1px 16px rgba(30,6,12,.5);
+    opacity:0;animation:rise 1.2s .9s ease forwards;
+  }
+  .date::before,.date::after{
+    content:"";display:inline-block;width:clamp(28px,5vw,60px);height:1px;background:var(--pink);
+    vertical-align:middle;margin:0 clamp(12px,2vw,22px);opacity:.7;
+    transform:translateY(-.15em);
+  }
+  @keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+
+  /* Dots */
+  .dots{
+    position:absolute;left:50%;bottom:48px;transform:translateX(-50%);
+    display:flex;gap:12px;z-index:2;
+  }
+  .dots button{
+    width:8px;height:8px;border-radius:50%;border:1px solid var(--pink);
+    background:transparent;cursor:pointer;padding:0;transition:background .4s,transform .4s;
+  }
+  .dots button[aria-current="true"]{background:var(--pink);transform:scale(1.25)}
+  .dots button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+
+  @media (max-width:600px){
+    .frame{inset:14px}
+    .date{letter-spacing:.22em}
+    .dots{bottom:34px}
+    .names{font-size:clamp(64px,19vw,96px);line-height:1}
+    .names .n,.names .amp{display:block}
+    .names .amp{font-size:.55em;margin:.05em 0 .1em}
+    .date{margin-top:28px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .slide{transition:opacity .6s ease;transform:none!important}
+    .names,.date{animation:none;opacity:1}
+  }
+</style>
+</head>
+<body>
+
+<header class="landing" id="home" aria-label="Samuel and Margaret, 25th March 2027">
+  <div class="slides" id="slides" aria-hidden="true">
+    <!-- To use real photos: set data-src on each slide, e.g. data-src="images/1.jpg" -->
+    <div class="slide placeholder ph1" data-label="Photo 1" data-src=""></div>
+    <div class="slide placeholder ph2" data-label="Photo 2" data-src=""></div>
+    <div class="slide placeholder ph3" data-label="Photo 3" data-src=""></div>
+    <div class="slide placeholder ph4" data-label="Photo 4" data-src=""></div>
+    <div class="slide placeholder ph5" data-label="Photo 5" data-src=""></div>
+    <div class="slide placeholder ph6" data-label="Photo 6" data-src=""></div>
+    <div class="slide placeholder ph7" data-label="Photo 7" data-src=""></div>
+  </div>
+  <div class="shade"></div>
+  <div class="frame"></div>
+
+  <div class="title">
+    <h1 class="names"><span class="n">Samuel</span> <span class="amp">&amp;</span> <span class="n">Margaret</span></h1>
+    <p class="date">25th March 2027</p>
+  </div>
+
+  <nav class="dots" id="dots" aria-label="Choose photo"></nav>
+</header>
+
+<script>
+(() => {
+  const slides = [...document.querySelectorAll('.slide')];
+  const dotsEl = document.getElementById('dots');
+  const ms = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--slide-ms')) || 6500;
+
+  // Swap in real photos where provided (placeholder stays if the image fails to load)
+  slides.forEach(s => {
+    const src = s.dataset.src;
+    if (!src) return;
+    const img = new Image();
+    img.onload = () => { s.style.backgroundImage = `url("${src}")`; s.classList.remove('placeholder'); s.className = s.className.replace(/\bph\d\b/, ''); };
+    img.src = src;
+  });
+
+  // Dots
+  const dots = slides.map((_, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('aria-label', `Photo ${i + 1} of ${slides.length}`);
+    b.addEventListener('click', () => { go(i); restart(); });
+    dotsEl.appendChild(b);
+    return b;
+  });
+
+  let i = 0, timer = null;
+  function go(n){
+    slides[i].classList.remove('active'); dots[i].removeAttribute('aria-current');
+    i = (n + slides.length) % slides.length;
+    slides[i].classList.add('active'); dots[i].setAttribute('aria-current', 'true');
+  }
+  function start(){ stop(); timer = setInterval(() => go(i + 1), ms); }
+  function stop(){ if (timer) clearInterval(timer); timer = null; }
+  function restart(){ start(); }
+
+  go(0);
+  start();
+
+  // Pause when the tab is hidden
+  document.addEventListener('visibilitychange', () => document.hidden ? stop() : start());
+
+  // Swipe on phones
+  let x0 = null;
+  const landing = document.getElementById('home');
+  landing.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, {passive:true});
+  landing.addEventListener('touchend', e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 40) { go(i + (dx < 0 ? 1 : -1)); restart(); }
+  });
+})();
+</script>
+</body>
+</html>
