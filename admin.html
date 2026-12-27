@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Guest Admin — Samuel &amp; Margaret</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Cormorant+Garamond:wght@400;500&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --wine:#5E1626; --wine-deep:#3E0D19; --burgundy:#7A1F33; --rose:#C9707F; --pink:#F2BFC8; --blush:#FBE9EC;
+    --cream:#FFF8F6; --ink:#2E1A1E; --muted:#7D5F66; --line:#EBD9DC; --white:#fff;
+    --green:#2E6B4A; --green-bg:#E3F1E8; --amber:#8A5A12; --amber-bg:#FBEFD9; --grey:#6B6264; --grey-bg:#EFEAEB; --red:#A3253A; --red-bg:#FBE3E6;
+    --radius:6px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{font-family:'Jost',system-ui,sans-serif;font-size:14.5px;color:var(--ink);background:var(--cream);-webkit-font-smoothing:antialiased}
+  button,input,select,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  .hidden{display:none!important}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+  /* ---------- Buttons ---------- */
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    padding:9px 14px;border-radius:var(--radius);border:1px solid var(--line);background:var(--white);
+    font-size:13.5px;font-weight:500;color:var(--ink);transition:background .15s,border-color .15s;white-space:nowrap;
+  }
+  .btn:hover{border-color:var(--rose)}
+  .btn:focus-visible{outline:2px solid var(--burgundy);outline-offset:2px}
+  .btn.primary{background:var(--burgundy);border-color:var(--burgundy);color:#fff}
+  .btn.primary:hover{background:var(--wine-deep);border-color:var(--wine-deep)}
+  .btn.success{background:var(--green);border-color:var(--green);color:#fff}
+  .btn.success:hover{filter:brightness(.92)}
+  .btn.danger{color:var(--red);border-color:#EFC4CB}
+  .btn.danger:hover{background:var(--red-bg)}
+  .btn.danger.solid{background:var(--red);border-color:var(--red);color:#fff}
+  .btn.ghost{background:transparent;border-color:transparent}
+  .btn.ghost:hover{background:var(--blush)}
+  .btn.sm{padding:6px 10px;font-size:12.5px}
+  .btn[disabled]{opacity:.55;cursor:not-allowed}
+
+  /* ---------- Login ---------- */
+  .login{
+    min-height:100vh;display:flex;align-items:center;justify-content:center;padding:32px 20px;
+    background:var(--wine);color:var(--blush);
+  }
+  .login-card{width:100%;max-width:380px;text-align:center}
+  .login .mono{font-family:'Pinyon Script',cursive;font-size:56px;color:#fff;line-height:1.1}
+  .login h1{margin-top:10px;font-size:12px;font-weight:500;letter-spacing:.3em;text-transform:uppercase;color:var(--pink)}
+  .login form{margin-top:30px;text-align:left}
+  .login label{display:block;margin-bottom:7px;font-size:11px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:var(--pink)}
+  .login input{
+    width:100%;padding:13px 14px;margin-bottom:18px;border-radius:3px;
+    background:rgba(255,255,255,.07);border:1px solid rgba(242,191,200,.4);color:#fff;font-size:15px;outline:none;
+  }
+  .login input:focus{border-color:var(--pink)}
+  .login .btn.primary{width:100%;padding:14px;background:var(--pink);border-color:var(--pink);color:var(--wine-deep);letter-spacing:.2em;text-transform:uppercase;font-size:12px}
+  .login .btn.primary:hover{background:#fff}
+  .login .msg{min-height:22px;margin-bottom:12px;font-size:13.5px;color:#FFC2CC;text-align:center}
+  .login .msg.ok{color:#D7F0DF}
+  .login .link{display:block;margin:18px auto 0;background:none;border:none;color:var(--pink);font-size:12.5px;text-decoration:underline;text-underline-offset:3px}
+
+  /* ---------- App shell ---------- */
+  .topbar{
+    position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:16px;
+    padding:12px clamp(16px,3vw,32px);background:var(--wine);color:var(--blush);
+  }
+  .topbar .mono{font-family:'Pinyon Script',cursive;font-size:30px;color:#fff;line-height:1}
+  .topbar .title{font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--pink)}
+  .topbar .spacer{flex:1}
+  .topbar .who{font-size:12.5px;opacity:.8}
+  .topbar .btn{background:transparent;border-color:rgba(242,191,200,.45);color:var(--blush)}
+  .topbar .btn:hover{background:rgba(255,255,255,.08)}
+  .demo-bar{background:var(--amber-bg);color:var(--amber);text-align:center;padding:8px 16px;font-size:13px;border-bottom:1px solid #F0DDB8}
+
+  main.app{max-width:1320px;margin:0 auto;padding:24px clamp(16px,3vw,32px) 60px}
+
+  /* Stats */
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+  .stat{background:var(--white);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+  .stat .k{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+  .stat .v{margin-top:4px;font-family:'Cormorant Garamond',serif;font-size:34px;font-weight:500;line-height:1;color:var(--wine);font-variant-numeric:lining-nums tabular-nums}
+  .stat .s{margin-top:4px;font-size:12px;color:var(--muted)}
+  .stat.attn{border-color:#F0D6A8;background:#FFFBF3}
+  .stat.attn .v{color:var(--amber)}
+
+  /* Tabs */
+  .tabs{display:flex;gap:4px;margin:26px 0 0;border-bottom:1px solid var(--line)}
+  .tab{
+    padding:10px 14px;border:none;background:none;border-bottom:2px solid transparent;margin-bottom:-1px;
+    font-weight:500;color:var(--muted);
+  }
+  .tab[aria-selected="true"]{color:var(--burgundy);border-bottom-color:var(--burgundy)}
+  .tab .count{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:999px;background:var(--grey-bg);font-size:11.5px;color:var(--grey)}
+  .tab[aria-selected="true"] .count{background:var(--blush);color:var(--burgundy)}
+
+  /* Toolbar */
+  .toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:16px 0}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{
+    padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--white);
+    font-size:12.5px;font-weight:500;color:var(--muted);
+  }
+  .chip[aria-pressed="true"]{background:var(--burgundy);border-color:var(--burgundy);color:#fff}
+  .chip .n{opacity:.7;margin-left:4px}
+  .search{
+    flex:1;min-width:200px;max-width:340px;margin-left:auto;position:relative;
+  }
+  .search input{width:100%;padding:9px 12px 9px 34px;border-radius:var(--radius);border:1px solid var(--line);background:var(--white);outline:none}
+  .search input:focus{border-color:var(--rose)}
+  .search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--muted)}
+  select.filter{padding:9px 10px;border-radius:var(--radius);border:1px solid var(--line);background:var(--white)}
+
+  /* Bulk bar */
+  .bulk{
+    display:flex;align-items:center;gap:12px;margin-bottom:12px;padding:10px 14px;border-radius:var(--radius);
+    background:var(--wine);color:var(--blush);
+  }
+  .bulk .spacer{flex:1}
+  .bulk .btn{background:transparent;color:var(--blush);border-color:rgba(242,191,200,.45)}
+  .bulk .btn.success{background:var(--green);border-color:var(--green);color:#fff}
+
+  /* Table */
+  .table-wrap{background:var(--white);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+  table{width:100%;border-collapse:collapse}
+  th{
+    text-align:left;padding:11px 12px;font-size:11px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);
+    background:#FCF5F6;border-bottom:1px solid var(--line);white-space:nowrap;
+  }
+  td{padding:12px;border-bottom:1px solid var(--line);vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  tbody tr{cursor:pointer;transition:background .12s}
+  tbody tr:hover{background:#FFF9FA}
+  tbody tr.sel{background:#FDF0F2}
+  td.cb,th.cb{width:40px;padding-right:0}
+  input[type="checkbox"]{width:16px;height:16px;accent-color:var(--burgundy);cursor:pointer}
+  .name{font-weight:500;color:var(--ink)}
+  .email{font-size:12.5px;color:var(--muted);word-break:break-all}
+  .ev{display:flex;flex-wrap:wrap;gap:4px}
+  .tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:11.5px;font-weight:500;background:var(--blush);color:var(--burgundy);white-space:nowrap}
+  .reg{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;letter-spacing:.05em;background:#FFF4D6;color:#5C4300;padding:2px 6px;border-radius:3px;white-space:nowrap}
+  .muted{color:var(--muted)}
+  .date{font-size:12.5px;color:var(--muted);white-space:nowrap}
+  .badge{display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap}
+  .badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+  .b-pending{background:var(--amber-bg);color:var(--amber)}
+  .b-confirmed{background:var(--green-bg);color:var(--green)}
+  .b-rejected{background:var(--red-bg);color:var(--red)}
+  .b-declined{background:var(--grey-bg);color:var(--grey)}
+  td.actions{text-align:right;white-space:nowrap}
+  .empty{padding:50px 20px;text-align:center;color:var(--muted)}
+  .empty .big{font-family:'Cormorant Garamond',serif;font-size:24px;color:var(--wine);margin-bottom:4px}
+
+  /* Permits */
+  .permit-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:16px 0}
+  .permit-head p{color:var(--muted);flex:1;min-width:240px}
+
+  /* ---------- Drawer ---------- */
+  .scrim{position:fixed;inset:0;z-index:40;background:rgba(46,26,30,.35);opacity:0;pointer-events:none;transition:opacity .2s}
+  .scrim.open{opacity:1;pointer-events:auto}
+  .drawer{
+    position:fixed;top:0;right:0;bottom:0;z-index:41;width:min(520px,100%);
+    background:var(--white);box-shadow:-20px 0 50px -20px rgba(46,26,30,.35);
+    transform:translateX(100%);transition:transform .25s ease;display:flex;flex-direction:column;
+  }
+  .drawer.open{transform:none}
+  .d-head{padding:20px 22px 16px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:flex-start}
+  .d-head h2{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:28px;line-height:1.1;color:var(--wine)}
+  .d-head .sub{margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+  .d-head .x{margin-left:auto;flex:none}
+  .d-body{flex:1;overflow:auto;padding:6px 22px 22px}
+  .d-sec{padding:16px 0;border-bottom:1px solid var(--line)}
+  .d-sec:last-child{border-bottom:none}
+  .d-sec h3{font-size:11px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:var(--rose);margin-bottom:10px}
+  dl.kv{display:grid;grid-template-columns:130px 1fr;gap:8px 12px}
+  dl.kv dt{color:var(--muted);font-size:13px}
+  dl.kv dd{word-break:break-word}
+  .quote{padding:12px 14px;background:var(--cream);border-left:3px solid var(--pink);border-radius:3px;white-space:pre-wrap;font-family:'Cormorant Garamond',serif;font-size:18px;line-height:1.5}
+  .d-foot{padding:14px 22px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;background:#FFFCFC}
+  .d-foot .spacer{flex:1}
+  .copy{border:none;background:none;color:var(--burgundy);font-size:12px;text-decoration:underline;text-underline-offset:2px;margin-left:6px}
+
+  /* Forms inside drawer */
+  .f{display:grid;gap:12px}
+  .f .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .f label{display:block;font-size:12px;font-weight:500;color:var(--muted);margin-bottom:5px}
+  .f input[type="text"],.f input[type="tel"],.f textarea,.f select{
+    width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:var(--radius);background:#fff;outline:none;
+  }
+  .f input:focus,.f textarea:focus,.f select:focus{border-color:var(--rose)}
+  .f .checks{display:flex;flex-wrap:wrap;gap:14px}
+  .f .checks label{display:flex;align-items:center;gap:8px;margin:0;color:var(--ink);font-weight:400;font-size:14px}
+  textarea.notes{width:100%;min-height:80px;padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius);resize:vertical;outline:none}
+  textarea.notes:focus{border-color:var(--rose)}
+  .notes-row{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12px;color:var(--muted)}
+  .f .err{color:var(--red);font-size:12.5px}
+
+  /* ---------- Modal ---------- */
+  .modal{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(46,26,30,.45)}
+  .modal-card{width:100%;max-width:420px;background:#fff;border-radius:10px;padding:24px;box-shadow:0 30px 60px -20px rgba(0,0,0,.35)}
+  .modal-card h2{font-family:'Cormorant Garamond',serif;font-weight:500;font-size:26px;color:var(--wine)}
+  .modal-card p{margin-top:8px;color:var(--muted);line-height:1.55}
+  .modal-card .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:22px}
+
+  /* ---------- Toast ---------- */
+  .toasts{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:70;display:grid;gap:8px;justify-items:center;pointer-events:none}
+  .toast{padding:11px 16px;border-radius:8px;background:var(--ink);color:#fff;font-size:13.5px;box-shadow:0 10px 30px -10px rgba(0,0,0,.4);animation:tin .2s ease}
+  .toast.err{background:var(--red)}
+  @keyframes tin{from{opacity:0;transform:translateY(8px)}}
+
+  .loading{padding:60px;text-align:center;color:var(--muted)}
+
+  /* ---------- Mobile: table becomes cards ---------- */
+  @media (max-width:860px){
+    .topbar .who{display:none}
+    .search{max-width:none;margin-left:0;flex-basis:100%}
+    table,thead,tbody,tr,td{display:block}
+    thead{display:none}
+    .table-wrap{background:transparent;border:none}
+    tbody tr{
+      position:relative;margin-bottom:10px;padding:12px 14px 12px 44px;background:#fff;border:1px solid var(--line);border-radius:var(--radius);
+    }
+    td{padding:3px 0;border:none}
+    td.cb{position:absolute;left:14px;top:14px;width:auto;padding:0}
+    td.actions{text-align:left;margin-top:8px}
+    td[data-l]::before{content:attr(data-l) ": ";color:var(--muted);font-size:12px}
+    dl.kv{grid-template-columns:110px 1fr}
+    .f .row{grid-template-columns:1fr}
+    .tabs{overflow-x:auto}
+  }
+</style>
+</head>
+<body>
+
+<!-- ================= LOGIN ================= -->
+<section class="login" id="login-view">
+  <div class="login-card">
+    <div class="mono">S &amp; M</div>
+    <h1>Guest admin</h1>
+    <form id="login-form" novalidate>
+      <div class="msg" id="login-msg" role="alert"></div>
+      <label for="login-email">Email</label>
+      <input id="login-email" type="email" autocomplete="username" required>
+      <label for="login-pass">Password</label>
+      <input id="login-pass" type="password" autocomplete="current-password" required>
+      <button class="btn primary" type="submit" id="login-btn">Sign in</button>
+    </form>
+    <button class="link" type="button" id="forgot">Forgotten your password?</button>
+  </div>
+</section>
+
+<!-- ================= APP ================= -->
+<div id="app-view" class="hidden">
+  <header class="topbar">
+    <span class="mono">S &amp; M</span>
+    <span class="title">Guest admin</span>
+    <span class="spacer"></span>
+    <span class="who" id="who"></span>
+    <button class="btn sm" id="signout">Sign out</button>
+  </header>
+  <div class="demo-bar hidden" id="demo-bar">Preview mode: showing sample guests. Nothing is saved. Add your Firebase details in firebase-config.js to use real data.</div>
+
+  <main class="app">
+    <section class="stats" id="stats" aria-label="Summary"></section>
+
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" aria-selected="true" data-tab="guests">Guests <span class="count" id="tc-guests">0</span></button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="permits">Parking permits <span class="count" id="tc-permits">0</span></button>
+    </div>
+
+    <!-- Guests tab -->
+    <section id="tab-guests">
+      <div class="toolbar">
+        <div class="chips" id="chips" role="group" aria-label="Filter by status"></div>
+        <select class="filter" id="event-filter" aria-label="Filter by celebration">
+          <option value="">All celebrations</option>
+          <option value="white_wedding">White wedding</option>
+          <option value="traditional_reception">Traditional &amp; reception</option>
+        </select>
+        <label class="search">
+          <span class="sr">Search guests</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input type="search" id="search" placeholder="Search name, email or registration">
+        </label>
+        <button class="btn" id="export">Export CSV</button>
+      </div>
+
+      <div class="bulk hidden" id="bulk">
+        <span id="bulk-n"></span>
+        <span class="spacer"></span>
+        <button class="btn sm success" id="bulk-confirm">Confirm selected</button>
+        <button class="btn sm" id="bulk-clear">Clear</button>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="cb"><input type="checkbox" id="check-all" aria-label="Select all shown"></th>
+              <th>Guest</th>
+              <th>RSVP</th>
+              <th>Celebrations</th>
+              <th>Parking</th>
+              <th>Dietary</th>
+              <th>Received</th>
+              <th>Status</th>
+              <th><span class="sr">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <div class="loading" id="loading">Loading guests…</div>
+        <div class="empty hidden" id="empty"><div class="big">No guests here</div><div id="empty-sub">Try a different filter or search.</div></div>
+      </div>
+    </section>
+
+    <!-- Permits tab -->
+    <section id="tab-permits" class="hidden">
+      <div class="permit-head">
+        <p>Guests driving to the White Wedding at Elim Church Leytonstone who need a residential parking permit (approx. £6 each). Rejected guests are left out.</p>
+        <button class="btn" id="copy-regs">Copy registrations</button>
+        <button class="btn" id="export-permits">Export CSV</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Guest</th><th>Registration</th><th>Phone</th><th>Status</th></tr></thead>
+          <tbody id="permit-rows"></tbody>
+        </table>
+        <div class="empty hidden" id="permit-empty"><div class="big">No permits needed yet</div><div>Guests who say they're driving to the church will appear here.</div></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ================= DRAWER ================= -->
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="d-name" aria-hidden="true">
+  <div class="d-head">
+    <div>
+      <h2 id="d-name"></h2>
+      <div class="sub" id="d-sub"></div>
+    </div>
+    <button class="btn ghost sm x" id="d-close" aria-label="Close">✕</button>
+  </div>
+  <div class="d-body" id="d-body"></div>
+  <div class="d-foot" id="d-foot"></div>
+</aside>
+
+<div class="modal hidden" id="modal" role="alertdialog" aria-modal="true" aria-labelledby="m-title">
+  <div class="modal-card">
+    <h2 id="m-title"></h2>
+    <p id="m-text"></p>
+    <div class="acts">
+      <button class="btn" id="m-cancel">Cancel</button>
+      <button class="btn danger solid" id="m-ok">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script src="firebase-config.js"></script>
+<script>
+(() => {
+  /* =========================================================
+     DATA LAYER
+     Live: Firebase Auth + Firestore (collection "rsvps", admins in "admins/{uid}").
+     Preview: in-memory sample guests when firebase-config.js isn't filled in.
+     ========================================================= */
+  const FB = window.FIREBASE_CONFIG;
+  const LIVE = !!(FB && FB.apiKey && !FB.apiKey.startsWith('YOUR_'));
+  const EVENTS = { white_wedding: 'White wedding', traditional_reception: 'Traditional & reception' };
+
+  function firebaseApi() {
+    const v = window.FIREBASE_SDK_VERSION;
+    let mods = null;
+    const load = async () => mods || (mods = await (async () => {
+      const [a, au, fs] = await Promise.all([
+        import(`https://www.gstatic.com/firebasejs/${v}/firebase-app.js`),
+        import(`https://www.gstatic.com/firebasejs/${v}/firebase-auth.js`),
+        import(`https://www.gstatic.com/firebasejs/${v}/firebase-firestore.js`),
+      ]);
+      const app = a.getApps()[0] || a.initializeApp(FB);
+      return { au, fs, auth: au.getAuth(app), db: fs.getFirestore(app) };
+    })());
+
+    return {
+      async onAuth(cb) {
+        const { au, auth, fs, db } = await load();
+        au.onAuthStateChanged(auth, async user => {
+          if (!user) return cb(null);
+          try {
+            const snap = await fs.getDoc(fs.doc(db, 'admins', user.uid));
+            if (!snap.exists()) { await au.signOut(auth); return cb(null, 'not-admin'); }
+            cb({ uid: user.uid, email: user.email });
+          } catch (e) { await au.signOut(auth); cb(null, 'not-admin'); }
+        });
+      },
+      async signIn(email, pass) { const { au, auth } = await load(); await au.signInWithEmailAndPassword(auth, email, pass); },
+      async signOut() { const { au, auth } = await load(); await au.signOut(auth); },
+      async resetPassword(email) { const { au, auth } = await load(); await au.sendPasswordResetEmail(auth, email); },
+      async subscribe(cb, onErr) {
+        const { fs, db } = await load();
+        const q = fs.query(fs.collection(db, 'rsvps'), fs.orderBy('submittedAt', 'desc'));
+        return fs.onSnapshot(q, snap => cb(snap.docs.map(d => ({ id: d.id, ...d.data() }))), onErr);
+      },
+      async update(id, fields) {
+        const { fs, db } = await load();
+        const out = { ...fields, updatedAt: fs.serverTimestamp() };
+        if (fields.status === 'confirmed') out.confirmedAt = fs.serverTimestamp();
+        await fs.updateDoc(fs.doc(db, 'rsvps', id), out);
+      },
+      async updateMany(ids, fields) {
+        const { fs, db } = await load();
+        const batch = fs.writeBatch(db);
+        ids.forEach(id => batch.update(fs.doc(db, 'rsvps', id), {
+          ...fields, updatedAt: fs.serverTimestamp(),
+          ...(fields.status === 'confirmed' ? { confirmedAt: fs.serverTimestamp() } : {}),
+        }));
+        await batch.commit();
+      },
+      async remove(id) { const { fs, db } = await load(); await fs.deleteDoc(fs.doc(db, 'rsvps', id)); },
+    };
+  }
+
+  function demoApi() {
+    const day = 864e5, now = Date.now();
+    const mk = (first, last, o) => ({
+      firstName: first, lastName: last, email: `${first}.${last}`.toLowerCase() + '@example.com', phone: '',
+      attending: 'yes', events: ['white_wedding', 'traditional_reception'], dietary: '', message: '',
+      needsParkingPermit: false, vehicleReg: '', status: 'pending', adminNotes: '', ...o,
+    });
+    let data = [
+      mk('Ada', 'Okafor', { submittedAt: new Date(now - .2 * day), phone: '07700 900123', needsParkingPermit: true, vehicleReg: 'AB12 CDE', message: 'So happy for you both! Can’t wait to celebrate.' }),
+      mk('Tunde', 'Bakare', { submittedAt: new Date(now - .6 * day), events: ['traditional_reception'], dietary: 'Halal' }),
+      mk('Grace', 'Mensah', { submittedAt: new Date(now - 1.2 * day), status: 'confirmed', confirmedAt: new Date(now - day), needsParkingPermit: true, vehicleReg: 'LK19 XYZ' }),
+      mk('James', 'Whitfield', { submittedAt: new Date(now - 1.8 * day), attending: 'no', events: [], message: 'Sorry we can’t make it — sending all our love.' }),
+      mk('Chioma', 'Eze', { submittedAt: new Date(now - 2.4 * day), dietary: 'Vegetarian', phone: '07700 900456' }),
+      mk('Daniel', 'Asante', { submittedAt: new Date(now - 3 * day), status: 'confirmed', confirmedAt: new Date(now - 2 * day) }),
+      mk('Priya', 'Shah', { submittedAt: new Date(now - 3.5 * day), events: ['white_wedding'], needsParkingPermit: true, vehicleReg: 'GF70 ABC', dietary: 'Nut allergy' }),
+      mk('Kemi', 'Adeyemi', { submittedAt: new Date(now - 4 * day), status: 'confirmed', confirmedAt: new Date(now - 3 * day), dietary: 'No pork' }),
+      mk('Unknown', 'Guest', { submittedAt: new Date(now - 5 * day), status: 'rejected', adminNotes: 'Not on the guest list.' }),
+      mk('Samuel', 'Owusu', { submittedAt: new Date(now - 6 * day), attending: 'no', events: [] }),
+      mk('Ruth', 'Bello', { submittedAt: new Date(now - 6.5 * day), message: 'See you there <3' }),
+    ].map(g => ({ id: g.email, ...g }));
+    let listener = null;
+    const emit = () => listener && listener(data.map(g => ({ ...g })));
+    const wait = (ms = 250) => new Promise(r => setTimeout(r, ms));
+    let authCb = null;
+    return {
+      async onAuth(cb) { authCb = cb; cb(null); },
+      async signIn(email) { await wait(); authCb({ uid: 'demo', email: email || 'couple@example.com' }); },
+      async signOut() { authCb(null); },
+      async resetPassword() { await wait(); },
+      async subscribe(cb) { listener = cb; await wait(400); emit(); return () => { listener = null; }; },
+      async update(id, fields) {
+        await wait(150);
+        data = data.map(g => g.id === id ? { ...g, ...fields, ...(fields.status === 'confirmed' ? { confirmedAt: new Date() } : {}) } : g);
+        emit();
+      },
+      async updateMany(ids, fields) { for (const id of ids) await this.update(id, fields); },
+      async remove(id) { await wait(150); data = data.filter(g => g.id !== id); emit(); },
+    };
+  }
+
+  const api = LIVE ? firebaseApi() : demoApi();
+
+  /* =========================================================
+     HELPERS
+     ========================================================= */
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const toDate = v => v && typeof v.toDate === 'function' ? v.toDate() : v instanceof Date ? v : null;
+  const fmtDate = v => { const d = toDate(v); return d ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—'; };
+  const fmtDateTime = v => { const d = toDate(v); return d ? d.toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'; };
+  const fullName = g => `${g.firstName || ''} ${g.lastName || ''}`.trim() || g.email;
+  const isRejected = g => g.status === 'rejected';
+  const counts = g => !isRejected(g) && g.attending === 'yes';
+
+  function statusBadge(g) {
+    if (g.status === 'rejected') return '<span class="badge b-rejected">Rejected</span>';
+    if (g.attending === 'no') return '<span class="badge b-declined">Not attending</span>';
+    if (g.status === 'confirmed') return '<span class="badge b-confirmed">Confirmed</span>';
+    return '<span class="badge b-pending">Pending review</span>';
+  }
+  const eventTags = g => g.attending === 'yes' && (g.events || []).length
+    ? `<div class="ev">${g.events.map(e => `<span class="tag">${esc(EVENTS[e] || e)}</span>`).join('')}</div>`
+    : '<span class="muted">—</span>';
+
+  function toast(msg, isErr) {
+    const t = document.createElement('div');
+    t.className = 'toast' + (isErr ? ' err' : '');
+    t.textContent = msg;
+    $('toasts').appendChild(t);
+    setTimeout(() => t.remove(), 3200);
+  }
+  const fail = e => { console.error(e); toast(e && e.code === 'permission-denied' ? 'You don’t have permission to do that.' : 'Something went wrong. Please try again.', true); };
+
+  function confirmDialog(title, text, okLabel = 'Confirm', danger = true) {
+    return new Promise(resolve => {
+      $('m-title').textContent = title; $('m-text').textContent = text;
+      const ok = $('m-ok'); ok.textContent = okLabel;
+      ok.className = 'btn ' + (danger ? 'danger solid' : 'success');
+      $('modal').classList.remove('hidden'); ok.focus();
+      const done = v => { $('modal').classList.add('hidden'); ok.onclick = $('m-cancel').onclick = null; document.removeEventListener('keydown', key); resolve(v); };
+      const key = e => { if (e.key === 'Escape') done(false); };
+      ok.onclick = () => done(true); $('m-cancel').onclick = () => done(false);
+      document.addEventListener('keydown', key);
+    });
+  }
+
+  /* ---------- State ---------- */
+  let guests = [];
+  let filter = 'all';
+  let eventFilter = '';
+  let query = '';
+  const selected = new Set();
+  let openId = null;
+  let editing = false;
+
+  /* =========================================================
+     AUTH
+     ========================================================= */
+  let unsub = null;
+  api.onAuth((user, reason) => {
+    if (user) {
+      $('login-view').classList.add('hidden');
+      $('app-view').classList.remove('hidden');
+      $('who').textContent = user.email;
+      $('demo-bar').classList.toggle('hidden', LIVE);
+      startData();
+    } else {
+      if (unsub) { unsub(); unsub = null; }
+      $('app-view').classList.add('hidden');
+      $('login-view').classList.remove('hidden');
+      closeDrawer();
+      if (reason === 'not-admin') showLoginMsg('This account doesn’t have admin access.');
+      else if (!LIVE) showLoginMsg('Preview mode: click Sign in to see sample guests.', true);
+    }
+  });
+
+  function showLoginMsg(text, ok) { const m = $('login-msg'); m.textContent = text; m.classList.toggle('ok', !!ok); }
+
+  $('login-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const email = $('login-email').value.trim(), pass = $('login-pass').value;
+    if (LIVE && (!email || !pass)) return showLoginMsg('Enter your email and password.');
+    const btn = $('login-btn'); btn.disabled = true; btn.textContent = 'Signing in…'; showLoginMsg('');
+    try { await api.signIn(email, pass); $('login-pass').value = ''; }
+    catch (err) {
+      const c = err && err.code || '';
+      showLoginMsg(c.includes('too-many') ? 'Too many attempts. Please wait a few minutes and try again.'
+        : c.includes('network') ? 'No connection. Check your internet and try again.'
+        : 'Email or password is incorrect.');
+    }
+    btn.disabled = false; btn.textContent = 'Sign in';
+  });
+
+  $('forgot').addEventListener('click', async () => {
+    const email = $('login-email').value.trim();
+    if (!email) { showLoginMsg('Enter your email above first, then click this again.'); $('login-email').focus(); return; }
+    try { await api.resetPassword(email); showLoginMsg('If that email has an account, a reset link is on its way.', true); }
+    catch { showLoginMsg('If that email has an account, a reset link is on its way.', true); }
+  });
+
+  $('signout').addEventListener('click', () => api.signOut());
+  if (!LIVE) showLoginMsg('Preview mode: click Sign in to see sample guests.', true);
+
+  /* =========================================================
+     STATE + RENDER
+     ========================================================= */
+
+  const FILTERS = [
+    ['all', 'All', () => true],
+    ['pending', 'Pending review', g => !isRejected(g) && g.attending === 'yes' && g.status !== 'confirmed'],
+    ['confirmed', 'Confirmed', g => !isRejected(g) && g.attending === 'yes' && g.status === 'confirmed'],
+    ['declined', 'Not attending', g => !isRejected(g) && g.attending === 'no'],
+    ['rejected', 'Rejected', g => isRejected(g)],
+  ];
+
+  async function startData() {
+    $('loading').classList.remove('hidden');
+    try {
+      unsub = await api.subscribe(list => {
+        guests = list;
+        $('loading').classList.add('hidden');
+        [...selected].forEach(id => { if (!guests.some(g => g.id === id)) selected.delete(id); });
+        render();
+        if (openId) { if (guests.some(g => g.id === openId)) { if (!editing) renderDrawer(); } else closeDrawer(); }
+      }, err => { $('loading').textContent = 'Couldn’t load guests. Check your connection and that this account is an admin.'; fail(err); });
+    } catch (e) { fail(e); }
+  }
+
+  function visibleGuests() {
+    const f = FILTERS.find(x => x[0] === filter)[2];
+    const q = query.toLowerCase().replace(/\s+/g, ' ').trim();
+    return guests.filter(g => f(g)
+      && (!eventFilter || (g.attending === 'yes' && (g.events || []).includes(eventFilter)))
+      && (!q || [fullName(g), g.email, g.vehicleReg, g.phone].join(' ').toLowerCase().includes(q)));
+  }
+
+  function render() {
+    // Stats
+    const att = guests.filter(counts);
+    const permits = guests.filter(g => !isRejected(g) && g.needsParkingPermit);
+    const pending = guests.filter(FILTERS[1][2]).length;
+    const stats = [
+      ['RSVPs received', guests.length, `${guests.filter(g => g.attending === 'no').length} not attending`],
+      ['Attending', att.length, `${att.filter(g => g.status === 'confirmed').length} confirmed`],
+      ['Pending review', pending, pending ? 'Waiting for you' : 'All caught up', pending > 0],
+      ['White wedding', att.filter(g => g.events.includes('white_wedding')).length, '12:00 PM · Elim Church'],
+      ['Traditional & reception', att.filter(g => g.events.includes('traditional_reception')).length, '3:30 PM · Regency Suite'],
+      ['Parking permits', permits.length, `≈ £${permits.length * 6}`],
+    ];
+    $('stats').innerHTML = stats.map(([k, v, s, attn]) =>
+      `<div class="stat${attn ? ' attn' : ''}"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${esc(s)}</div></div>`).join('');
+    $('tc-guests').textContent = guests.length;
+    $('tc-permits').textContent = permits.length;
+
+    // Chips
+    $('chips').innerHTML = FILTERS.map(([key, label, fn]) =>
+      `<button class="chip" data-f="${key}" aria-pressed="${filter === key}">${label}<span class="n">${guests.filter(fn).length}</span></button>`).join('');
+
+    // Rows
+    const list = visibleGuests();
+    $('rows').innerHTML = list.map(g => {
+      const canConfirm = !isRejected(g) && g.attending === 'yes' && g.status !== 'confirmed';
+      return `<tr data-id="${esc(g.id)}" class="${selected.has(g.id) ? 'sel' : ''}">
+        <td class="cb"><input type="checkbox" class="row-cb" aria-label="Select ${esc(fullName(g))}" ${selected.has(g.id) ? 'checked' : ''}></td>
+        <td><div class="name">${esc(fullName(g))}</div><div class="email">${esc(g.email)}</div></td>
+        <td data-l="RSVP">${g.attending === 'yes' ? 'Accepted' : '<span class="muted">Declined</span>'}</td>
+        <td>${eventTags(g)}</td>
+        <td data-l="Parking">${g.needsParkingPermit ? `<span class="reg">${esc(g.vehicleReg)}</span>` : '<span class="muted">—</span>'}</td>
+        <td data-l="Dietary">${g.dietary ? esc(g.dietary) : '<span class="muted">—</span>'}</td>
+        <td data-l="Received"><span class="date">${fmtDate(g.submittedAt)}</span></td>
+        <td>${statusBadge(g)}</td>
+        <td class="actions">${canConfirm ? '<button class="btn sm success row-confirm">Confirm</button>' : ''}</td>
+      </tr>`;
+    }).join('');
+    if (!list.length) {
+      $('empty').classList.remove('hidden');
+      $('empty-sub').textContent = guests.length ? 'Try a different filter or search.' : 'RSVPs will appear here as guests send them.';
+    } else $('empty').classList.add('hidden');
+
+    // Select-all + bulk bar
+    const visIds = list.map(g => g.id);
+    const allSel = visIds.length && visIds.every(id => selected.has(id));
+    $('check-all').checked = !!allSel;
+    $('check-all').indeterminate = !allSel && visIds.some(id => selected.has(id));
+    const n = selected.size;
+    $('bulk').classList.toggle('hidden', n === 0);
+    $('bulk-n').textContent = `${n} selected`;
+
+    // Permits
+    const pl = permits.slice().sort((a, b) => fullName(a).localeCompare(fullName(b)));
+    $('permit-rows').innerHTML = pl.map(g => `<tr data-id="${esc(g.id)}">
+        <td><div class="name">${esc(fullName(g))}</div><div class="email">${esc(g.email)}</div></td>
+        <td data-l="Registration"><span class="reg">${esc(g.vehicleReg)}</span></td>
+        <td data-l="Phone">${g.phone ? esc(g.phone) : '<span class="muted">—</span>'}</td>
+        <td>${statusBadge(g)}</td></tr>`).join('');
+    $('permit-empty').classList.toggle('hidden', pl.length > 0);
+  }
+
+  /* ---------- Toolbar events ---------- */
+  $('chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; filter = b.dataset.f; render(); });
+  $('event-filter').addEventListener('change', e => { eventFilter = e.target.value; render(); });
+  $('search').addEventListener('input', e => { query = e.target.value; render(); });
+
+  document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.setAttribute('aria-selected', x === t));
+    $('tab-guests').classList.toggle('hidden', t.dataset.tab !== 'guests');
+    $('tab-permits').classList.toggle('hidden', t.dataset.tab !== 'permits');
+  }));
+
+  /* ---------- Rows ---------- */
+  $('rows').addEventListener('click', async e => {
+    const tr = e.target.closest('tr'); if (!tr) return;
+    const id = tr.dataset.id;
+    if (e.target.classList.contains('row-cb')) {
+      e.target.checked ? selected.add(id) : selected.delete(id); render(); return;
+    }
+    if (e.target.closest('td.cb')) return;
+    if (e.target.classList.contains('row-confirm')) {
+      e.target.disabled = true;
+      try { await api.update(id, { status: 'confirmed' }); toast(`${fullName(guests.find(g => g.id === id))} confirmed`); }
+      catch (err) { fail(err); e.target.disabled = false; }
+      return;
+    }
+    openDrawer(id);
+  });
+  $('permit-rows').addEventListener('click', e => { const tr = e.target.closest('tr'); if (tr) openDrawer(tr.dataset.id); });
+
+  $('check-all').addEventListener('change', e => {
+    const ids = visibleGuests().map(g => g.id);
+    ids.forEach(id => e.target.checked ? selected.add(id) : selected.delete(id));
+    render();
+  });
+  $('bulk-clear').addEventListener('click', () => { selected.clear(); render(); });
+  $('bulk-confirm').addEventListener('click', async () => {
+    const ids = [...selected].filter(id => { const g = guests.find(x => x.id === id); return g && !isRejected(g) && g.attending === 'yes' && g.status !== 'confirmed'; });
+    if (!ids.length) { toast('None of the selected guests are waiting to be confirmed.'); return; }
+    const ok = await confirmDialog(`Confirm ${ids.length} guest${ids.length > 1 ? 's' : ''}?`,
+      'They will be marked as confirmed. Guests who declined, are rejected or are already confirmed are skipped.', 'Confirm', false);
+    if (!ok) return;
+    try { await api.updateMany(ids, { status: 'confirmed' }); selected.clear(); render(); toast(`${ids.length} guest${ids.length > 1 ? 's' : ''} confirmed`); }
+    catch (err) { fail(err); }
+  });
+
+  /* =========================================================
+     DRAWER
+     ========================================================= */
+  function openDrawer(id) {
+    openId = id; editing = false; renderDrawer();
+    $('drawer').classList.add('open'); $('scrim').classList.add('open');
+    $('drawer').setAttribute('aria-hidden', 'false');
+    setTimeout(() => $('d-close').focus(), 50);
+  }
+  function closeDrawer() {
+    openId = null; editing = false;
+    $('drawer').classList.remove('open'); $('scrim').classList.remove('open');
+    $('drawer').setAttribute('aria-hidden', 'true');
+  }
+  $('d-close').addEventListener('click', closeDrawer);
+  $('scrim').addEventListener('click', closeDrawer);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && openId && $('modal').classList.contains('hidden')) closeDrawer(); });
+
+  function renderDrawer() {
+    const g = guests.find(x => x.id === openId); if (!g) return;
+    $('d-name').textContent = fullName(g);
+    $('d-sub').innerHTML = statusBadge(g) + (g.attending === 'yes' ? '<span class="tag">Accepted</span>' : '');
+
+    if (editing) return renderEdit(g);
+
+    const evs = g.attending === 'yes' ? (g.events || []).map(e => EVENTS[e] || e).join(', ') : '—';
+    $('d-body').innerHTML = `
+      <div class="d-sec">
+        <h3>Contact</h3>
+        <dl class="kv">
+          <dt>Email</dt><dd>${esc(g.email)}<button class="copy" data-copy="${esc(g.email)}">Copy</button></dd>
+          <dt>Phone</dt><dd>${g.phone ? esc(g.phone) : '<span class="muted">—</span>'}</dd>
+        </dl>
+      </div>
+      <div class="d-sec">
+        <h3>RSVP</h3>
+        <dl class="kv">
+          <dt>Attending</dt><dd>${g.attending === 'yes' ? 'Yes' : 'No'}</dd>
+          <dt>Celebrations</dt><dd>${esc(evs)}</dd>
+          <dt>Dietary</dt><dd>${g.dietary ? esc(g.dietary) : '<span class="muted">None</span>'}</dd>
+          <dt>Parking permit</dt><dd>${g.needsParkingPermit ? `Yes · <span class="reg">${esc(g.vehicleReg)}</span>` : 'No'}</dd>
+        </dl>
+      </div>
+      ${g.message ? `<div class="d-sec"><h3>Note for the couple</h3><div class="quote">${esc(g.message)}</div></div>` : ''}
+      <div class="d-sec">
+        <h3>Private notes</h3>
+        <textarea class="notes" id="notes" placeholder="Only you can see these (e.g. table number, plus-one agreed)">${esc(g.adminNotes || '')}</textarea>
+        <div class="notes-row"><span id="notes-state"></span><button class="btn sm" id="save-notes">Save notes</button></div>
+      </div>
+      <div class="d-sec">
+        <h3>History</h3>
+        <dl class="kv">
+          <dt>RSVP received</dt><dd>${fmtDateTime(g.submittedAt)}</dd>
+          <dt>Confirmed</dt><dd>${g.confirmedAt ? fmtDateTime(g.confirmedAt) : '<span class="muted">—</span>'}</dd>
+          <dt>Log-in sent</dt><dd>${g.loginSentAt ? fmtDateTime(g.loginSentAt) : '<span class="muted">Not yet</span>'}</dd>
+        </dl>
+      </div>`;
+
+    const canConfirm = !isRejected(g) && g.attending === 'yes' && g.status !== 'confirmed';
+    $('d-foot').innerHTML = `
+      ${canConfirm ? '<button class="btn success" data-act="confirm">Confirm guest</button>' : ''}
+      ${g.status === 'confirmed' || isRejected(g) ? '<button class="btn" data-act="pending">Move back to pending</button>' : ''}
+      ${!isRejected(g) ? '<button class="btn danger" data-act="reject">Reject</button>' : ''}
+      <span class="spacer"></span>
+      <button class="btn" data-act="edit">Edit details</button>
+      <button class="btn ghost" data-act="delete" style="color:var(--red)">Delete</button>`;
+
+    const notes = $('notes');
+    notes.addEventListener('input', () => { $('notes-state').textContent = notes.value !== (g.adminNotes || '') ? 'Unsaved changes' : ''; });
+    $('save-notes').addEventListener('click', async () => {
+      try { await api.update(g.id, { adminNotes: notes.value.slice(0, 2000) }); $('notes-state').textContent = 'Saved'; toast('Notes saved'); }
+      catch (err) { fail(err); }
+    });
+  }
+
+  $('d-body').addEventListener('click', async e => {
+    const c = e.target.closest('[data-copy]'); if (!c) return;
+    try { await navigator.clipboard.writeText(c.dataset.copy); toast('Copied'); } catch { toast('Couldn’t copy — select and copy it instead.', true); }
+  });
+
+  $('d-foot').addEventListener('click', async e => {
+    const b = e.target.closest('[data-act]'); if (!b) return;
+    const g = guests.find(x => x.id === openId); if (!g) return;
+    const act = b.dataset.act;
+    try {
+      if (act === 'confirm') { await api.update(g.id, { status: 'confirmed' }); toast(`${fullName(g)} confirmed`); }
+      if (act === 'pending') { await api.update(g.id, { status: 'pending' }); toast('Moved back to pending'); }
+      if (act === 'reject') {
+        if (await confirmDialog(`Reject ${fullName(g)}?`, 'They won’t be counted as a guest and won’t get log-in details. You can undo this later.', 'Reject')) {
+          await api.update(g.id, { status: 'rejected' }); toast(`${fullName(g)} rejected`);
+        }
+      }
+      if (act === 'delete') {
+        if (await confirmDialog(`Delete ${fullName(g)}’s RSVP?`, 'This permanently removes their RSVP. They would be able to RSVP again with the same email. This can’t be undone.', 'Delete')) {
+          await api.remove(g.id); closeDrawer(); toast('RSVP deleted');
+        }
+      }
+      if (act === 'edit') { editing = true; renderDrawer(); }
+      if (act === 'cancel-edit') { editing = false; renderDrawer(); }
+      if (act === 'save-edit') await saveEdit(g);
+    } catch (err) { fail(err); }
+  });
+
+  function renderEdit(g) {
+    $('d-body').innerHTML = `
+      <form class="f d-sec" id="edit-form" novalidate>
+        <div class="row">
+          <div><label for="e-first">First name</label><input type="text" id="e-first" maxlength="80" value="${esc(g.firstName)}"></div>
+          <div><label for="e-last">Last name</label><input type="text" id="e-last" maxlength="80" value="${esc(g.lastName)}"></div>
+        </div>
+        <div><label for="e-phone">Phone</label><input type="tel" id="e-phone" maxlength="40" value="${esc(g.phone)}"></div>
+        <div><label for="e-att">Attending</label>
+          <select id="e-att"><option value="yes"${g.attending === 'yes' ? ' selected' : ''}>Yes</option><option value="no"${g.attending === 'no' ? ' selected' : ''}>No</option></select></div>
+        <div id="e-att-only">
+          <label>Celebrations</label>
+          <div class="checks">
+            <label><input type="checkbox" id="e-ww" ${(g.events || []).includes('white_wedding') ? 'checked' : ''}> White wedding</label>
+            <label><input type="checkbox" id="e-tr" ${(g.events || []).includes('traditional_reception') ? 'checked' : ''}> Traditional &amp; reception</label>
+          </div>
+          <div style="margin-top:12px"><label for="e-diet">Dietary</label><input type="text" id="e-diet" maxlength="300" value="${esc(g.dietary)}"></div>
+          <div style="margin-top:12px" class="checks"><label><input type="checkbox" id="e-permit" ${g.needsParkingPermit ? 'checked' : ''}> Needs a parking permit (church)</label></div>
+          <div style="margin-top:12px" id="e-reg-wrap"><label for="e-reg">Vehicle registration</label><input type="text" id="e-reg" maxlength="10" value="${esc(g.vehicleReg)}" style="text-transform:uppercase"></div>
+        </div>
+        <div class="err" id="e-err" role="alert"></div>
+        <p class="muted" style="font-size:12.5px">Email can’t be changed here because it identifies the RSVP. To change it, delete this RSVP and ask the guest to send a new one.</p>
+      </form>`;
+    $('d-foot').innerHTML = `<span class="spacer"></span><button class="btn" data-act="cancel-edit">Cancel</button><button class="btn primary" data-act="save-edit">Save changes</button>`;
+    const sync = () => {
+      const yes = $('e-att').value === 'yes';
+      $('e-att-only').classList.toggle('hidden', !yes);
+      $('e-reg-wrap').classList.toggle('hidden', !$('e-permit').checked);
+    };
+    ['e-att', 'e-permit'].forEach(id => $(id).addEventListener('change', sync));
+    sync();
+    $('e-first').focus();
+  }
+
+  async function saveEdit(g) {
+    const yes = $('e-att').value === 'yes';
+    const events = yes ? [['e-ww', 'white_wedding'], ['e-tr', 'traditional_reception']].filter(([id]) => $(id).checked).map(([, v]) => v) : [];
+    const permit = yes && $('e-permit').checked;
+    const reg = $('e-reg').value.toUpperCase().replace(/\s+/g, ' ').trim();
+    const first = $('e-first').value.trim(), last = $('e-last').value.trim();
+    const err = m => { $('e-err').textContent = m; };
+    if (!first || !last) return err('First and last name are required.');
+    if (yes && !events.length) return err('Choose at least one celebration, or set Attending to No.');
+    if (permit && !events.includes('white_wedding')) return err('A parking permit is only for guests attending the White Wedding.');
+    if (permit && !/^[A-Z0-9]{2,8}$/.test(reg.replace(/ /g, ''))) return err('Enter a valid vehicle registration.');
+    await api.update(g.id, {
+      firstName: first, lastName: last, phone: $('e-phone').value.trim(),
+      attending: yes ? 'yes' : 'no', events,
+      dietary: yes ? $('e-diet').value.trim() : '',
+      needsParkingPermit: permit, vehicleReg: permit ? reg : '',
+    });
+    editing = false; renderDrawer(); toast('Changes saved');
+  }
+
+  /* =========================================================
+     EXPORT
+     ========================================================= */
+  function csv(rows) {
+    const cell = v => { let s = String(v ?? ''); if (/^[=+\-@]/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+    return '\ufeff' + rows.map(r => r.map(cell).join(',')).join('\r\n');
+  }
+  function download(name, text) {
+    const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 500);
+  }
+  const stamp = () => new Date().toISOString().slice(0, 10);
+  const statusText = g => g.status === 'rejected' ? 'Rejected' : g.attending === 'no' ? 'Not attending' : g.status === 'confirmed' ? 'Confirmed' : 'Pending review';
+
+  $('export').addEventListener('click', () => {
+    const list = visibleGuests();
+    const rows = [['First name', 'Last name', 'Email', 'Phone', 'Attending', 'White wedding', 'Traditional & reception', 'Dietary', 'Parking permit', 'Vehicle registration', 'Message', 'Status', 'Private notes', 'RSVP received', 'Confirmed']]
+      .concat(list.map(g => [g.firstName, g.lastName, g.email, g.phone, g.attending === 'yes' ? 'Yes' : 'No',
+        (g.events || []).includes('white_wedding') ? 'Yes' : 'No', (g.events || []).includes('traditional_reception') ? 'Yes' : 'No',
+        g.dietary, g.needsParkingPermit ? 'Yes' : 'No', g.vehicleReg, g.message, statusText(g), g.adminNotes,
+        fmtDateTime(g.submittedAt), g.confirmedAt ? fmtDateTime(g.confirmedAt) : '']));
+    download(`guests-${stamp()}.csv`, csv(rows));
+    toast(`Exported ${list.length} guest${list.length === 1 ? '' : 's'}`);
+  });
+  $('export-permits').addEventListener('click', () => {
+    const list = guests.filter(g => !isRejected(g) && g.needsParkingPermit);
+    download(`parking-permits-${stamp()}.csv`, csv([['First name', 'Last name', 'Vehicle registration', 'Phone', 'Email', 'Status']]
+      .concat(list.map(g => [g.firstName, g.lastName, g.vehicleReg, g.phone, g.email, statusText(g)]))));
+  });
+  $('copy-regs').addEventListener('click', async () => {
+    const regs = guests.filter(g => !isRejected(g) && g.needsParkingPermit).map(g => `${g.vehicleReg} (${fullName(g)})`).join('\n');
+    if (!regs) return toast('No registrations yet.');
+    try { await navigator.clipboard.writeText(regs); toast('Registrations copied'); } catch { toast('Couldn’t copy in this browser.', true); }
+  });
+})();
+</script>
+</body>
+</html>
