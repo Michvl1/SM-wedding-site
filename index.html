@@ -151,7 +151,19 @@
   <p class="rsvp-link">Haven’t RSVP’d yet? <a href="rsvp.html">RSVP here</a></p>
 </main>
 
-<script src="firebase-config.js"></script>
+<script>
+  // Firebase project settings (sm-rsvp). Safe to include in a public page —
+  // the data is protected by firestore.rules, not by hiding these values.
+  window.FIREBASE_CONFIG = {
+    apiKey: "AIzaSyAurRhQohrdu58GUf6vb3fkAYgzz4tJ9Bs",
+    authDomain: "sm-rsvp.firebaseapp.com",
+    projectId: "sm-rsvp",
+    storageBucket: "sm-rsvp.firebasestorage.app",
+    messagingSenderId: "656997378902",
+    appId: "1:656997378902:web:b6e0ca3eccce63c823c4f7"
+  };
+  window.FIREBASE_SDK_VERSION = "12.19.0";
+</script>
 <script>
 (() => {
   const form = document.getElementById('login');
