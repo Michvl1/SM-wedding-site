@@ -101,6 +101,19 @@
   button[type="submit"]:active{transform:translateY(1px)}
   button[type="submit"]:focus-visible{outline:2px solid #fff;outline-offset:3px}
   button[type="submit"][disabled]{opacity:.7;cursor:wait}
+
+  .forgot{
+    display:block;margin:18px auto 0;background:none;border:none;cursor:pointer;
+    font-family:'Jost',system-ui,sans-serif;font-size:12.5px;color:var(--pink);text-decoration:underline;text-underline-offset:3px;
+  }
+  .forgot:hover{color:#fff}
+  .form-error.ok{border-color:#CFEBD8;color:#DFF3E5}
+  .rsvp-link{margin-top:30px;font-size:19px;font-style:italic;color:var(--blush)}
+  .rsvp-link a{
+    font-family:'Jost',system-ui,sans-serif;font-style:normal;font-size:11px;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--pink);text-decoration:none;border-bottom:1px solid rgba(242,191,200,.45);padding-bottom:3px;margin-left:6px;
+  }
+  .rsvp-link a:hover{color:#fff;border-color:#fff}
 </style>
 </head>
 <body>
@@ -132,8 +145,13 @@
 
     <button type="submit" id="submit">Unlock the site</button>
   </form>
+
+  <button type="button" class="forgot" id="forgot">Forgotten your password?</button>
+
+  <p class="rsvp-link">Haven’t RSVP’d yet? <a href="rsvp.html">RSVP here</a></p>
 </main>
 
+<script src="firebase-config.js"></script>
 <script>
 (() => {
   const form = document.getElementById('login');
@@ -147,21 +165,67 @@
   const HOME = 'home.html';
 
   /*
-   * Connect this to your real login check (your backend / RSVP system).
-   * It must return true when the email and password match, false otherwise.
-   * Until it's connected, any email + password is accepted so the design can be previewed.
-   * A check written only in this page's code is NOT secure — anyone can read it.
+   * Guest sign-in with Firebase.
+   * The couple creates each guest's log-in from the admin portal when they confirm them.
+   * A guest only gets in if their log-in record (logins/{email}) exists and is "active",
+   * so rejected or unconfirmed guests are turned away even if their password is right.
+   *
+   * Returns: true (let them in), false (wrong email or password), or 'not-confirmed'.
+   * Until firebase-config.js is filled in, any email + password works (preview mode).
    */
-  async function checkLogin(emailValue, passwordValue) {
-    // Example:
-    // const res = await fetch('/api/login', {
-    //   method: 'POST',
-    //   headers: {'Content-Type': 'application/json'},
-    //   body: JSON.stringify({ email: emailValue, password: passwordValue })
-    // });
-    // return res.ok;
-    return true;
+  const FB = window.FIREBASE_CONFIG;
+  const LIVE = !!(FB && FB.apiKey && !FB.apiKey.startsWith('YOUR_'));
+  let fbMods = null;
+  async function firebase() {
+    if (fbMods) return fbMods;
+    const v = window.FIREBASE_SDK_VERSION;
+    const [a, au, fs] = await Promise.all([
+      import(`https://www.gstatic.com/firebasejs/${v}/firebase-app.js`),
+      import(`https://www.gstatic.com/firebasejs/${v}/firebase-auth.js`),
+      import(`https://www.gstatic.com/firebasejs/${v}/firebase-firestore.js`),
+    ]);
+    const app = a.getApps()[0] || a.initializeApp(FB);
+    return (fbMods = { au, fs, auth: au.getAuth(app), db: fs.getFirestore(app) });
   }
+
+  async function checkLogin(emailValue, passwordValue) {
+    if (!LIVE) return true;                       // preview mode
+    const { au, fs, auth, db } = await firebase();
+    const emailLower = emailValue.toLowerCase();
+    try {
+      await au.signInWithEmailAndPassword(auth, emailLower, passwordValue);
+    } catch (err) {
+      const c = (err && err.code) || '';
+      if (c.includes('invalid-credential') || c.includes('wrong-password') || c.includes('user-not-found') || c.includes('invalid-email')) return false;
+      throw err;
+    }
+    try {
+      const snap = await fs.getDoc(fs.doc(db, 'logins', emailLower));
+      if (snap.exists() && snap.data().active === true) return true;
+    } catch (e) { /* no access = not confirmed */ }
+    await au.signOut(auth);
+    return 'not-confirmed';
+  }
+
+  // Message when sent back here from the main site
+  const reason = new URLSearchParams(location.search).get('reason');
+  if (reason === 'not-confirmed') {
+    formError.textContent = 'Your RSVP hasn’t been confirmed yet. You’ll receive your log-in details once it has.';
+    formError.classList.add('show');
+  }
+
+  document.getElementById('forgot').addEventListener('click', async () => {
+    const v = email.value.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) {
+      setError(email, true); email.focus();
+      formError.textContent = 'Enter your email above, then tap “Forgotten your password?” again.';
+      formError.classList.remove('ok'); formError.classList.add('show');
+      return;
+    }
+    try { if (LIVE) { const { au, auth } = await firebase(); await au.sendPasswordResetEmail(auth, v); } } catch (e) { /* same message either way */ }
+    formError.textContent = 'If that email has a log-in, we’ve sent a link to reset your password. Check your inbox (and spam folder).';
+    formError.classList.add('show', 'ok');
+  });
 
   toggle.addEventListener('click', () => {
     const show = password.type === 'password';
@@ -180,7 +244,7 @@
 
   form.addEventListener('submit', async e => {
     e.preventDefault();
-    formError.classList.remove('show');
+    formError.classList.remove('show', 'ok');
 
     const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim());
     const passOk = password.value.length > 0;
@@ -193,14 +257,19 @@
     submit.textContent = 'Unlocking…';
     try {
       const ok = await checkLogin(email.value.trim(), password.value);
-      if (ok) {
+      if (ok === true) {
         window.location.href = HOME;
         return;
       }
-      formError.textContent = "Those details don't match our guest list. Please check your RSVP confirmation email.";
+      formError.textContent = ok === 'not-confirmed'
+        ? 'Your RSVP hasn’t been confirmed yet. You’ll receive your log-in details once it has.'
+        : 'That email and password don’t match. Please check the details the couple sent you.';
       formError.classList.add('show');
-    } catch {
-      formError.textContent = 'Something went wrong. Please try again.';
+    } catch (err) {
+      const c = (err && err.code) || '';
+      formError.textContent = c.includes('too-many')
+        ? 'Too many attempts. Please wait a few minutes and try again.'
+        : 'Something went wrong. Please check your connection and try again.';
       formError.classList.add('show');
     }
     submit.disabled = false;
