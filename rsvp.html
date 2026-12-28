@@ -299,7 +299,19 @@
   <p class="back">Already have your log-in? <a href="index.html">Enter the site</a></p>
 </main>
 
-<script src="firebase-config.js"></script>
+<script>
+  // Firebase project settings (sm-rsvp). Safe to include in a public page —
+  // the data is protected by firestore.rules, not by hiding these values.
+  window.FIREBASE_CONFIG = {
+    apiKey: "AIzaSyAurRhQohrdu58GUf6vb3fkAYgzz4tJ9Bs",
+    authDomain: "sm-rsvp.firebaseapp.com",
+    projectId: "sm-rsvp",
+    storageBucket: "sm-rsvp.firebasestorage.app",
+    messagingSenderId: "656997378902",
+    appId: "1:656997378902:web:b6e0ca3eccce63c823c4f7"
+  };
+  window.FIREBASE_SDK_VERSION = "12.19.0";
+</script>
 <script>
 (() => {
   /*
@@ -324,6 +336,7 @@
 
   async function submitRSVP(data) {
     if (!FIREBASE_LIVE) {                       // preview mode
+      console.warn('RSVP page is in PREVIEW MODE — nothing is being saved. Check the Firebase config.');
       await new Promise(r => setTimeout(r, 700));
       return true;
     }
@@ -449,10 +462,12 @@
         $('thanks-msg').textContent = "We’re sorry you can’t make it, and thank you for letting us know.";
         $('thanks-sub').textContent = 'You will be missed.';
       }
+      if (!FIREBASE_LIVE) $('thanks-sub').textContent += ' (Preview mode: this RSVP was not saved.)';
       page.classList.add('done');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       $('thanks').focus({ preventScroll: true });
     } catch (err) {
+      console.error('RSVP could not be saved:', err);
       formError.textContent = err.message === 'duplicate'
         ? 'An RSVP has already been sent with this email address. If you need to change it, please contact the couple.'
         : 'Something went wrong sending your RSVP. Please try again.';
