@@ -199,6 +199,19 @@
   .notes-row{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12px;color:var(--muted)}
   .f .err{color:var(--red);font-size:12.5px}
 
+  /* Log-in details */
+  .login-box{background:#FCF5F6;border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+  .login-box dl.kv{grid-template-columns:90px 1fr}
+  .pw{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px;letter-spacing:.03em;background:#fff;border:1px solid var(--line);padding:2px 8px;border-radius:4px}
+  .share{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+  .share a.btn{text-decoration:none}
+  .sent-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px;font-size:13px}
+  .sent-ok{color:var(--green);font-weight:500}
+  .sent-no{color:var(--amber);font-weight:500}
+  .login-note{margin-top:12px;font-size:12.5px;color:var(--muted);line-height:1.5}
+  .mini{display:block;margin-top:4px;font-size:11.5px;font-weight:500;color:var(--amber)}
+  .preview-msg{margin-top:12px;padding:10px 12px;background:#fff;border:1px dashed var(--line);border-radius:4px;white-space:pre-wrap;font-size:13px;color:var(--ink)}
+
   /* ---------- Modal ---------- */
   .modal{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(46,26,30,.45)}
   .modal-card{width:100%;max-width:420px;background:#fff;border-radius:10px;padding:24px;box-shadow:0 30px 60px -20px rgba(0,0,0,.35)}
@@ -387,6 +400,22 @@
   const LIVE = !!(FB && FB.apiKey && !FB.apiKey.startsWith('YOUR_'));
   const EVENTS = { white_wedding: 'White wedding', traditional_reception: 'Traditional & reception' };
 
+  // Link guests are sent to. When this portal is online, it's the log-in page on the same site.
+  // Change the fallback if your site lives somewhere else.
+  const SITE_URL = /^https?:$/.test(location.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)
+    ? new URL('index.html', location.href).href.replace(/index\.html$/, '')
+    : 'https://sm-rsvp.web.app/';
+
+  // Easy-to-type passwords like "Velvet-Rose-4821"
+  const WORDS = ['Rose','Velvet','Blush','Garnet','Petal','Ribbon','Lace','Pearl','Bloom','Satin','Ruby','Amber','Ivory','Willow',
+    'Honey','Cherry','Orchid','Lily','Coral','Dove','Grace','Joy','Promise','Golden','Merlot','Peony','Dahlia','Candle','Velour','Linen'];
+  function makePassword() {
+    const r = new Uint32Array(3); crypto.getRandomValues(r);
+    let a = WORDS[r[0] % WORDS.length], b = WORDS[r[1] % WORDS.length];
+    if (a === b) b = WORDS[(r[1] + 7) % WORDS.length];
+    return `${a}-${b}-${1000 + (r[2] % 9000)}`;
+  }
+
   function firebaseApi() {
     const v = window.FIREBASE_SDK_VERSION;
     let mods = null;
@@ -396,8 +425,8 @@
         import(`https://www.gstatic.com/firebasejs/${v}/firebase-auth.js`),
         import(`https://www.gstatic.com/firebasejs/${v}/firebase-firestore.js`),
       ]);
-      const app = a.getApps()[0] || a.initializeApp(FB);
-      return { au, fs, auth: au.getAuth(app), db: fs.getFirestore(app) };
+      const app = a.getApps().find(x => x.name === '[DEFAULT]') || a.initializeApp(FB);
+      return { a, au, fs, auth: au.getAuth(app), db: fs.getFirestore(app) };
     })());
 
     return {
@@ -435,7 +464,61 @@
         }));
         await batch.commit();
       },
-      async remove(id) { const { fs, db } = await load(); await fs.deleteDoc(fs.doc(db, 'rsvps', id)); },
+      async remove(id, hasLogin) {
+        const { fs, db } = await load();
+        const batch = fs.writeBatch(db);
+        batch.delete(fs.doc(db, 'rsvps', id));
+        if (hasLogin) batch.update(fs.doc(db, 'logins', id), { active: false });
+        await batch.commit();
+      },
+
+      // ----- Guest log-ins -----
+      async subscribeLogins(cb, onErr) {
+        const { fs, db } = await load();
+        return fs.onSnapshot(fs.collection(db, 'logins'), snap => cb(Object.fromEntries(snap.docs.map(d => [d.id, d.data()]))), onErr);
+      },
+      // Changes RSVP status and switches the guest's log-in on (confirmed) or off (anything else)
+      async setStatus(id, status, hasLogin) {
+        const { fs, db } = await load();
+        const batch = fs.writeBatch(db);
+        batch.update(fs.doc(db, 'rsvps', id), {
+          status, updatedAt: fs.serverTimestamp(),
+          ...(status === 'confirmed' ? { confirmedAt: fs.serverTimestamp() } : {}),
+        });
+        if (hasLogin) batch.update(fs.doc(db, 'logins', id), { active: status === 'confirmed' });
+        await batch.commit();
+      },
+      // Creates the guest's Firebase account without signing the couple out
+      async createLogin(g, password) {
+        const { a, au, fs, db } = await load();
+        const sec = a.getApps().find(x => x.name === 'guest-login-creator') || a.initializeApp(FB, 'guest-login-creator');
+        let secAuth;
+        try { secAuth = au.initializeAuth(sec, { persistence: au.inMemoryPersistence }); } catch { secAuth = au.getAuth(sec); }
+        let uid;
+        try {
+          const cred = await au.createUserWithEmailAndPassword(secAuth, g.email, password);
+          uid = cred.user.uid;
+          await au.signOut(secAuth);
+        } catch (e) {
+          if (e && e.code === 'auth/email-already-in-use') {
+            const existing = await fs.getDoc(fs.doc(db, 'logins', g.id));
+            if (existing.exists() && existing.data().uid) {
+              await fs.updateDoc(fs.doc(db, 'logins', g.id), { active: true });
+              return { reused: true };
+            }
+            const err = new Error('login-exists'); err.code = 'login-exists'; throw err;
+          }
+          throw e;
+        }
+        await fs.setDoc(fs.doc(db, 'logins', g.id), { uid, email: g.email, password, active: true, createdAt: fs.serverTimestamp() });
+        await fs.updateDoc(fs.doc(db, 'rsvps', g.id), { loginCreatedAt: fs.serverTimestamp() });
+        return { reused: false };
+      },
+      async markSent(id, sent) {
+        const { fs, db } = await load();
+        await fs.updateDoc(fs.doc(db, 'rsvps', id), { loginSentAt: sent ? fs.serverTimestamp() : null });
+      },
+      async sendGuestReset(email) { const { au, auth } = await load(); await au.sendPasswordResetEmail(auth, email); },
     };
   }
 
@@ -449,7 +532,7 @@
     let data = [
       mk('Ada', 'Okafor', { submittedAt: new Date(now - .2 * day), phone: '07700 900123', needsParkingPermit: true, vehicleReg: 'AB12 CDE', message: 'So happy for you both! Can’t wait to celebrate.' }),
       mk('Tunde', 'Bakare', { submittedAt: new Date(now - .6 * day), events: ['traditional_reception'], dietary: 'Halal' }),
-      mk('Grace', 'Mensah', { submittedAt: new Date(now - 1.2 * day), status: 'confirmed', confirmedAt: new Date(now - day), needsParkingPermit: true, vehicleReg: 'LK19 XYZ' }),
+      mk('Grace', 'Mensah', { submittedAt: new Date(now - 1.2 * day), status: 'confirmed', confirmedAt: new Date(now - day), needsParkingPermit: true, vehicleReg: 'LK19 XYZ', phone: '07700 900789' }),
       mk('James', 'Whitfield', { submittedAt: new Date(now - 1.8 * day), attending: 'no', events: [], message: 'Sorry we can’t make it — sending all our love.' }),
       mk('Chioma', 'Eze', { submittedAt: new Date(now - 2.4 * day), dietary: 'Vegetarian', phone: '07700 900456' }),
       mk('Daniel', 'Asante', { submittedAt: new Date(now - 3 * day), status: 'confirmed', confirmedAt: new Date(now - 2 * day) }),
@@ -459,8 +542,15 @@
       mk('Samuel', 'Owusu', { submittedAt: new Date(now - 6 * day), attending: 'no', events: [] }),
       mk('Ruth', 'Bello', { submittedAt: new Date(now - 6.5 * day), message: 'See you there <3' }),
     ].map(g => ({ id: g.email, ...g }));
-    let listener = null;
+    let listener = null, loginListener = null;
     const emit = () => listener && listener(data.map(g => ({ ...g })));
+    // Sample confirmed guests already have log-ins
+    const logins = {};
+    data.filter(g => g.status === 'confirmed').forEach((g, i) => {
+      logins[g.id] = { uid: 'demo-' + g.id, email: g.email, password: ['Velvet-Rose-4821', 'Pearl-Lily-2290', 'Amber-Dove-7314'][i % 3], active: true, createdAt: g.confirmedAt };
+      if (i === 0) g.loginSentAt = g.confirmedAt;
+    });
+    const emitL = () => loginListener && loginListener(JSON.parse(JSON.stringify(logins)));
     const wait = (ms = 250) => new Promise(r => setTimeout(r, ms));
     let authCb = null;
     return {
@@ -475,7 +565,21 @@
         emit();
       },
       async updateMany(ids, fields) { for (const id of ids) await this.update(id, fields); },
-      async remove(id) { await wait(150); data = data.filter(g => g.id !== id); emit(); },
+      async remove(id, hasLogin) { await wait(150); data = data.filter(g => g.id !== id); if (hasLogin) logins[id].active = false; emit(); emitL(); },
+      async subscribeLogins(cb) { loginListener = cb; emitL(); return () => { loginListener = null; }; },
+      async setStatus(id, status, hasLogin) {
+        await this.update(id, { status });
+        if (hasLogin) { logins[id] = { ...logins[id], active: status === 'confirmed' }; emitL(); }
+      },
+      async createLogin(g, password) {
+        await wait(300);
+        if (logins[g.id]) { logins[g.id].active = true; emitL(); return { reused: true }; }
+        logins[g.id] = { uid: 'demo-' + g.id, email: g.email, password, active: true, createdAt: new Date() };
+        data = data.map(x => x.id === g.id ? { ...x, loginCreatedAt: new Date() } : x);
+        emit(); emitL(); return { reused: false };
+      },
+      async markSent(id, sent) { await this.update(id, { loginSentAt: sent ? new Date() : null }); },
+      async sendGuestReset() { await wait(); },
     };
   }
 
@@ -527,6 +631,8 @@
 
   /* ---------- State ---------- */
   let guests = [];
+  let logins = {};      // email -> { uid, password, active, ... }
+  let unsubLogins = null;
   let filter = 'all';
   let eventFilter = '';
   let query = '';
@@ -547,6 +653,7 @@
       startData();
     } else {
       if (unsub) { unsub(); unsub = null; }
+      if (unsubLogins) { unsubLogins(); unsubLogins = null; }
       $('app-view').classList.add('hidden');
       $('login-view').classList.remove('hidden');
       closeDrawer();
@@ -590,6 +697,7 @@
     ['all', 'All', () => true],
     ['pending', 'Pending review', g => !isRejected(g) && g.attending === 'yes' && g.status !== 'confirmed'],
     ['confirmed', 'Confirmed', g => !isRejected(g) && g.attending === 'yes' && g.status === 'confirmed'],
+    ['to-send', 'Log-in not sent', g => !isRejected(g) && g.attending === 'yes' && g.status === 'confirmed' && !g.loginSentAt],
     ['declined', 'Not attending', g => !isRejected(g) && g.attending === 'no'],
     ['rejected', 'Rejected', g => isRejected(g)],
   ];
@@ -597,6 +705,10 @@
   async function startData() {
     $('loading').classList.remove('hidden');
     try {
+      unsubLogins = await api.subscribeLogins(map => {
+        logins = map; render();
+        if (openId && !editing) renderDrawer();
+      }, fail);
       unsub = await api.subscribe(list => {
         guests = list;
         $('loading').classList.add('hidden');
@@ -649,7 +761,7 @@
         <td data-l="Parking">${g.needsParkingPermit ? `<span class="reg">${esc(g.vehicleReg)}</span>` : '<span class="muted">—</span>'}</td>
         <td data-l="Dietary">${g.dietary ? esc(g.dietary) : '<span class="muted">—</span>'}</td>
         <td data-l="Received"><span class="date">${fmtDate(g.submittedAt)}</span></td>
-        <td>${statusBadge(g)}</td>
+        <td>${statusBadge(g)}${g.status === 'confirmed' && g.attending === 'yes' && !isRejected(g) && !g.loginSentAt ? '<span class="mini">Log-in not sent</span>' : ''}</td>
         <td class="actions">${canConfirm ? '<button class="btn sm success row-confirm">Confirm</button>' : ''}</td>
       </tr>`;
     }).join('');
@@ -677,6 +789,24 @@
     $('permit-empty').classList.toggle('hidden', pl.length > 0);
   }
 
+  /* ---------- Confirm / status changes (keeps log-ins in step) ---------- */
+  async function confirmGuest(g) {
+    const has = !!(logins[g.id] && logins[g.id].uid);
+    await api.setStatus(g.id, 'confirmed', has);
+    if (!has) {
+      try { await api.createLogin(g, makePassword()); }
+      catch (e) {
+        if (e && e.code === 'login-exists') {
+          toast(`${fullName(g)} is confirmed, but their email already has an account from somewhere else. Open their details and use “Email a password reset link”.`, true);
+          return;
+        }
+        if (e && e.code === 'auth/operation-not-allowed') { toast('Turn on Email/Password sign-in in Firebase Authentication first.', true); return; }
+        throw e;
+      }
+    }
+  }
+  const setStatus = (g, status) => api.setStatus(g.id, status, !!(logins[g.id] && logins[g.id].uid));
+
   /* ---------- Toolbar events ---------- */
   $('chips').addEventListener('click', e => { const b = e.target.closest('.chip'); if (!b) return; filter = b.dataset.f; render(); });
   $('event-filter').addEventListener('change', e => { eventFilter = e.target.value; render(); });
@@ -698,7 +828,8 @@
     if (e.target.closest('td.cb')) return;
     if (e.target.classList.contains('row-confirm')) {
       e.target.disabled = true;
-      try { await api.update(id, { status: 'confirmed' }); toast(`${fullName(guests.find(g => g.id === id))} confirmed`); }
+      const g = guests.find(x => x.id === id);
+      try { await confirmGuest(g); toast(`${fullName(g)} confirmed — log-in created`); }
       catch (err) { fail(err); e.target.disabled = false; }
       return;
     }
@@ -716,9 +847,13 @@
     const ids = [...selected].filter(id => { const g = guests.find(x => x.id === id); return g && !isRejected(g) && g.attending === 'yes' && g.status !== 'confirmed'; });
     if (!ids.length) { toast('None of the selected guests are waiting to be confirmed.'); return; }
     const ok = await confirmDialog(`Confirm ${ids.length} guest${ids.length > 1 ? 's' : ''}?`,
-      'They will be marked as confirmed. Guests who declined, are rejected or are already confirmed are skipped.', 'Confirm', false);
+      'Each guest is marked as confirmed and given a log-in. Guests who declined, are rejected or are already confirmed are skipped.', 'Confirm', false);
     if (!ok) return;
-    try { await api.updateMany(ids, { status: 'confirmed' }); selected.clear(); render(); toast(`${ids.length} guest${ids.length > 1 ? 's' : ''} confirmed`); }
+    try {
+      for (const id of ids) await confirmGuest(guests.find(x => x.id === id));
+      selected.clear(); render();
+      toast(`${ids.length} guest${ids.length > 1 ? 's' : ''} confirmed — use the “Log-in not sent” filter to send their details`);
+    }
     catch (err) { fail(err); }
   });
 
@@ -766,6 +901,7 @@
         </dl>
       </div>
       ${g.message ? `<div class="d-sec"><h3>Note for the couple</h3><div class="quote">${esc(g.message)}</div></div>` : ''}
+      ${loginSection(g)}
       <div class="d-sec">
         <h3>Private notes</h3>
         <textarea class="notes" id="notes" placeholder="Only you can see these (e.g. table number, plus-one agreed)">${esc(g.adminNotes || '')}</textarea>
@@ -776,6 +912,7 @@
         <dl class="kv">
           <dt>RSVP received</dt><dd>${fmtDateTime(g.submittedAt)}</dd>
           <dt>Confirmed</dt><dd>${g.confirmedAt ? fmtDateTime(g.confirmedAt) : '<span class="muted">—</span>'}</dd>
+          <dt>Log-in created</dt><dd>${g.loginCreatedAt ? fmtDateTime(g.loginCreatedAt) : '<span class="muted">—</span>'}</dd>
           <dt>Log-in sent</dt><dd>${g.loginSentAt ? fmtDateTime(g.loginSentAt) : '<span class="muted">Not yet</span>'}</dd>
         </dl>
       </div>`;
@@ -797,9 +934,99 @@
     });
   }
 
+  function inviteMessage(g, pw) {
+    return `Hi ${g.firstName}! Your RSVP for Samuel & Margaret’s wedding on Thursday 25th March 2027 is confirmed.
+
+Log in to our wedding website for all the details of the day:
+${SITE_URL}
+
+Email: ${g.email}
+Password: ${pw}
+
+We can’t wait to celebrate with you!
+Samuel & Margaret`;
+  }
+  function waNumber(phone) {
+    let d = String(phone || '').replace(/[^\d+]/g, '');
+    if (d.startsWith('+')) d = d.slice(1); else if (d.startsWith('00')) d = d.slice(2); else if (d.startsWith('0')) d = '44' + d.slice(1);
+    return d.replace(/\D/g, '');
+  }
+
+  function loginSection(g) {
+    if (g.attending !== 'yes' || isRejected(g)) return '';
+    const L = logins[g.id];
+    if (g.status !== 'confirmed') {
+      return L && L.uid ? `<div class="d-sec"><h3>Log-in</h3><p class="muted">Their log-in is switched off until you confirm them.</p></div>` : '';
+    }
+    if (!L || !L.uid) {
+      return `<div class="d-sec"><h3>Log-in</h3>
+        <p class="muted">No log-in has been created for this guest yet.</p>
+        <div class="share"><button class="btn primary" data-login="create">Create log-in</button>
+        <button class="btn" data-login="reset">Email a password reset link</button></div>
+        <p class="login-note">If “Create log-in” says the email already has an account, use the reset link: Firebase emails the guest a link to set their own password.</p></div>`;
+    }
+    const pw = L.password || '';
+    const msg = pw ? inviteMessage(g, pw) : '';
+    const enc = encodeURIComponent(msg);
+    const subject = encodeURIComponent('Your log-in for Samuel & Margaret’s wedding website');
+    const phone = (g.phone || '').replace(/\s+/g, '');
+    return `<div class="d-sec"><h3>Log-in details</h3>
+      <div class="login-box">
+        <dl class="kv">
+          <dt>Website</dt><dd>${esc(SITE_URL)}</dd>
+          <dt>Email</dt><dd>${esc(g.email)}</dd>
+          <dt>Password</dt><dd>${pw ? `<span class="pw">${esc(pw)}</span><button class="copy" data-copy="${esc(pw)}">Copy</button>` : '<span class="muted">Set by the guest</span>'}</dd>
+        </dl>
+      </div>
+      ${pw ? `<div class="share">
+        <button class="btn primary" data-share="copy">Copy message</button>
+        <a class="btn" data-share="email" href="mailto:${esc(g.email)}?subject=${subject}&body=${enc}">Email</a>
+        ${phone ? `<a class="btn" data-share="text" href="sms:${esc(phone)}?&body=${enc}">Text</a>
+        <a class="btn" data-share="whatsapp" href="https://wa.me/${waNumber(phone)}?text=${enc}" target="_blank" rel="noopener">WhatsApp</a>` : ''}
+      </div>
+      <div class="preview-msg">${esc(msg)}</div>` : ''}
+      <div class="sent-row">
+        ${g.loginSentAt ? `<span class="sent-ok">✓ Sent ${fmtDate(g.loginSentAt)}</span><button class="btn sm ghost" data-login="unsent">Mark as not sent</button>`
+                        : `<span class="sent-no">Not sent yet</span><button class="btn sm" data-login="sent">Mark as sent</button>`}
+      </div>
+      <p class="login-note">Lost password? <button class="copy" data-login="reset" style="margin:0">Email them a password reset link</button> — Firebase sends it to ${esc(g.email)} so they can choose a new one.</p>
+    </div>`;
+  }
+
   $('d-body').addEventListener('click', async e => {
-    const c = e.target.closest('[data-copy]'); if (!c) return;
-    try { await navigator.clipboard.writeText(c.dataset.copy); toast('Copied'); } catch { toast('Couldn’t copy — select and copy it instead.', true); }
+    const g = guests.find(x => x.id === openId);
+    const c = e.target.closest('[data-copy]');
+    if (c) {
+      try { await navigator.clipboard.writeText(c.dataset.copy); toast('Copied'); } catch { toast('Couldn’t copy — select and copy it instead.', true); }
+      return;
+    }
+    const sh = e.target.closest('[data-share]');
+    if (sh && g) {
+      const L = logins[g.id];
+      if (sh.dataset.share === 'copy') {
+        e.preventDefault();
+        try { await navigator.clipboard.writeText(inviteMessage(g, L.password)); toast('Message copied — paste it into a text, WhatsApp or email'); }
+        catch { toast('Couldn’t copy — select the message below and copy it instead.', true); return; }
+      }
+      if (!g.loginSentAt) { try { await api.markSent(g.id, true); } catch (err) { fail(err); } }
+      return;
+    }
+    const lg = e.target.closest('[data-login]');
+    if (lg && g) {
+      const act = lg.dataset.login;
+      lg.disabled = true;
+      try {
+        if (act === 'sent') { await api.markSent(g.id, true); toast('Marked as sent'); }
+        if (act === 'unsent') { await api.markSent(g.id, false); toast('Marked as not sent'); }
+        if (act === 'create') { await confirmGuest(g); toast('Log-in created'); }
+        if (act === 'reset') {
+          if (await confirmDialog(`Email ${g.firstName} a reset link?`, `Firebase will email ${g.email} a link to choose a new password. Their old password stops working once they do.`, 'Send link', false)) {
+            await api.sendGuestReset(g.email); toast('Reset link sent');
+          }
+        }
+      } catch (err) { fail(err); }
+      lg.disabled = false;
+    }
   });
 
   $('d-foot').addEventListener('click', async e => {
@@ -807,16 +1034,16 @@
     const g = guests.find(x => x.id === openId); if (!g) return;
     const act = b.dataset.act;
     try {
-      if (act === 'confirm') { await api.update(g.id, { status: 'confirmed' }); toast(`${fullName(g)} confirmed`); }
-      if (act === 'pending') { await api.update(g.id, { status: 'pending' }); toast('Moved back to pending'); }
+      if (act === 'confirm') { await confirmGuest(g); toast(`${fullName(g)} confirmed — log-in created`); }
+      if (act === 'pending') { await setStatus(g, 'pending'); toast('Moved back to pending — their log-in is switched off'); }
       if (act === 'reject') {
-        if (await confirmDialog(`Reject ${fullName(g)}?`, 'They won’t be counted as a guest and won’t get log-in details. You can undo this later.', 'Reject')) {
-          await api.update(g.id, { status: 'rejected' }); toast(`${fullName(g)} rejected`);
+        if (await confirmDialog(`Reject ${fullName(g)}?`, 'They won’t be counted as a guest, and if they have a log-in it stops working. You can undo this later.', 'Reject')) {
+          await setStatus(g, 'rejected'); toast(`${fullName(g)} rejected`);
         }
       }
       if (act === 'delete') {
         if (await confirmDialog(`Delete ${fullName(g)}’s RSVP?`, 'This permanently removes their RSVP. They would be able to RSVP again with the same email. This can’t be undone.', 'Delete')) {
-          await api.remove(g.id); closeDrawer(); toast('RSVP deleted');
+          await api.remove(g.id, !!(logins[g.id] && logins[g.id].uid)); closeDrawer(); toast('RSVP deleted');
         }
       }
       if (act === 'edit') { editing = true; renderDrawer(); }
@@ -896,11 +1123,11 @@
 
   $('export').addEventListener('click', () => {
     const list = visibleGuests();
-    const rows = [['First name', 'Last name', 'Email', 'Phone', 'Attending', 'White wedding', 'Traditional & reception', 'Dietary', 'Parking permit', 'Vehicle registration', 'Message', 'Status', 'Private notes', 'RSVP received', 'Confirmed']]
+    const rows = [['First name', 'Last name', 'Email', 'Phone', 'Attending', 'White wedding', 'Traditional & reception', 'Dietary', 'Parking permit', 'Vehicle registration', 'Message', 'Status', 'Private notes', 'RSVP received', 'Confirmed', 'Log-in sent']]
       .concat(list.map(g => [g.firstName, g.lastName, g.email, g.phone, g.attending === 'yes' ? 'Yes' : 'No',
         (g.events || []).includes('white_wedding') ? 'Yes' : 'No', (g.events || []).includes('traditional_reception') ? 'Yes' : 'No',
         g.dietary, g.needsParkingPermit ? 'Yes' : 'No', g.vehicleReg, g.message, statusText(g), g.adminNotes,
-        fmtDateTime(g.submittedAt), g.confirmedAt ? fmtDateTime(g.confirmedAt) : '']));
+        fmtDateTime(g.submittedAt), g.confirmedAt ? fmtDateTime(g.confirmedAt) : '', g.loginSentAt ? fmtDateTime(g.loginSentAt) : '']));
     download(`guests-${stamp()}.csv`, csv(rows));
     toast(`Exported ${list.length} guest${list.length === 1 ? '' : 's'}`);
   });
