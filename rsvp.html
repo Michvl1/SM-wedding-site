@@ -222,8 +222,9 @@
     </div>
 
     <div class="field">
-      <label class="lbl" for="phone">Phone <span class="opt">(optional)</span></label>
-      <input type="tel" id="phone" name="phone" maxlength="40" autocomplete="tel" inputmode="tel">
+      <label class="lbl" for="phone">Phone number</label>
+      <input type="tel" id="phone" name="phone" maxlength="40" autocomplete="tel" inputmode="tel" placeholder="e.g. 07700 900123" aria-describedby="phone-error">
+      <span class="error" id="phone-error">Please enter your phone number.</span>
     </div>
 
     <fieldset>
@@ -344,11 +345,14 @@
   const ADMIN_URL = new URL('admin.html', location.href).href;
 
   async function notifyCouple(data) {
-    if (!WEB3FORMS_KEY || WEB3FORMS_KEY.startsWith('YOUR_')) return;
+    if (!WEB3FORMS_KEY || WEB3FORMS_KEY.startsWith('YOUR_')) {
+      console.warn('Email alert skipped: no Web3Forms key in rsvp.html (WEB3FORMS_KEY).');
+      return;
+    }
     const name = `${data.firstName} ${data.lastName}`;
     const events = { white_wedding: 'White Wedding Ceremony', traditional_reception: 'Traditional Wedding & Reception' };
     try {
-      await fetch('https://api.web3forms.com/submit', {
+      const res = await fetch('https://api.web3forms.com/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
         body: JSON.stringify({
@@ -357,7 +361,7 @@
           from_name: 'Samuel & Margaret wedding website',
           'Guest': name,
           'Email': data.email,
-          'Phone': data.phone || '—',
+          'Phone': data.phone,
           'Attending': data.attending === 'yes' ? 'Yes' : 'No',
           'Celebrations': data.events.map(e => events[e] || e).join(', ') || '—',
           'Dietary requirements': data.dietary || '—',
@@ -368,6 +372,9 @@
             : `No action needed. You can see it in the admin portal: ${ADMIN_URL}`,
         }),
       });
+      const reply = await res.json().catch(() => ({}));
+      if (reply.success) console.info('Email alert sent.');
+      else console.warn('Email alert NOT sent. Web3Forms said:', reply.message || `HTTP ${res.status}`);
     } catch (e) {
       console.warn('RSVP saved, but the email alert could not be sent:', e);
     }
@@ -435,7 +442,7 @@
     target.setAttribute('aria-invalid', on ? 'true' : 'false');
     $(key + '-error').classList.toggle('show', on);
   }
-  ['firstName', 'lastName', 'email'].forEach(id =>
+  ['firstName', 'lastName', 'email', 'phone'].forEach(id =>
     $(id).addEventListener('input', () => { setErr(id, false); formError.classList.remove('show'); })
   );
 
@@ -458,6 +465,8 @@
       ['firstName', !!v('firstName')],
       ['lastName', !!v('lastName')],
       ['email', /^[^\s@\/]+@[^\s@\/]+\.[^\s@\/]+$/.test(v('email'))],
+      // phone: digits with optional +, spaces, brackets or dashes; 7 to 15 digits
+      ['phone', /^\+?[\d\s()-]+$/.test(v('phone')) && (v('phone').match(/\d/g) || []).length >= 7 && (v('phone').match(/\d/g) || []).length <= 15],
       ['attending', !!attending],
       ['events', attending !== 'yes' || events.length > 0],
       ['driving', !askPermit || !!driving],
@@ -492,6 +501,7 @@
     try {
       const ok = await submitRSVP(data);
       if (ok && FIREBASE_LIVE) notifyCouple(data);   // email alert; doesn't hold up the guest
+      else if (ok) console.warn('Email alert skipped: the page is in preview mode, so nothing was saved or sent.');
       if (!ok) throw new Error('failed');
       if (attending === 'yes') {
         $('thanks-title').textContent = 'Thank you, ' + data.firstName;
