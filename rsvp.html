@@ -334,6 +334,45 @@
   const FB = window.FIREBASE_CONFIG;
   const FIREBASE_LIVE = !!(FB && FB.apiKey && !FB.apiKey.startsWith('YOUR_'));
 
+  /*
+   * Email notification for each new RSVP, sent through Web3Forms (free, 250 a month).
+   * Get a key at https://web3forms.com (enter the email that should receive the alerts;
+   * the key is emailed to you) and paste it below. Leave it as YOUR_WEB3FORMS_KEY to switch alerts off.
+   * The key is safe in a public page: it can only send emails to that one address.
+   */
+  const WEB3FORMS_KEY = 'c3d4b90d-162a-444e-89d4-94d08b6f9ea6';
+  const ADMIN_URL = new URL('admin.html', location.href).href;
+
+  async function notifyCouple(data) {
+    if (!WEB3FORMS_KEY || WEB3FORMS_KEY.startsWith('YOUR_')) return;
+    const name = `${data.firstName} ${data.lastName}`;
+    const events = { white_wedding: 'White Wedding Ceremony', traditional_reception: 'Traditional Wedding & Reception' };
+    try {
+      await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          access_key: WEB3FORMS_KEY,
+          subject: `New RSVP: ${name} (${data.attending === 'yes' ? 'attending' : 'not attending'})`,
+          from_name: 'Samuel & Margaret wedding website',
+          'Guest': name,
+          'Email': data.email,
+          'Phone': data.phone || '—',
+          'Attending': data.attending === 'yes' ? 'Yes' : 'No',
+          'Celebrations': data.events.map(e => events[e] || e).join(', ') || '—',
+          'Dietary requirements': data.dietary || '—',
+          'Parking permit': data.needsParkingPermit ? `Yes (${data.vehicleReg})` : 'No',
+          'Note for the couple': data.message || '—',
+          'Next step': data.attending === 'yes'
+            ? `Confirm or reject them in the admin portal: ${ADMIN_URL}`
+            : `No action needed. You can see it in the admin portal: ${ADMIN_URL}`,
+        }),
+      });
+    } catch (e) {
+      console.warn('RSVP saved, but the email alert could not be sent:', e);
+    }
+  }
+
   async function submitRSVP(data) {
     if (!FIREBASE_LIVE) {                       // preview mode
       console.warn('RSVP page is in PREVIEW MODE — nothing is being saved. Check the Firebase config.');
@@ -452,6 +491,7 @@
     submit.textContent = 'Sending…';
     try {
       const ok = await submitRSVP(data);
+      if (ok && FIREBASE_LIVE) notifyCouple(data);   // email alert; doesn't hold up the guest
       if (!ok) throw new Error('failed');
       if (attending === 'yes') {
         $('thanks-title').textContent = 'Thank you, ' + data.firstName;
