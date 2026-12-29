@@ -499,16 +499,32 @@
   }
   .gift-btn:hover{background:var(--wine-deep)}
   .gift-btn.pending{background:transparent;color:var(--burgundy);border:1px dashed rgba(122,31,51,.5);cursor:default}
-  .bank-img{
-    margin:26px auto 0;max-width:360px;aspect-ratio:4/3;border-radius:3px;position:relative;overflow:hidden;
-    background-size:contain;background-position:center;background-repeat:no-repeat;
+  .bank-details{
+    margin:26px auto 0;max-width:360px;padding:6px 20px;text-align:left;
+    background:var(--blush);border:1px solid rgba(122,31,51,.16);border-radius:3px;
   }
-  .bank-img.ph-bank{background:var(--blush);border:1px dashed rgba(122,31,51,.4)}
-  .bank-img .ph-label{
-    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;
-    font-family:'Jost',sans-serif;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--burgundy);line-height:1.8;
+  .bank-row{
+    display:flex;align-items:baseline;gap:12px;padding:13px 0;border-bottom:1px solid rgba(122,31,51,.12);
   }
+  .bank-row:last-child{border-bottom:none}
+  .bank-row dt{
+    flex:0 0 112px;font-family:'Jost',sans-serif;font-size:10.5px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:var(--rose);
+  }
+  .bank-row dd{flex:1;font-size:20px;color:var(--wine);font-variant-numeric:lining-nums tabular-nums;letter-spacing:.02em}
+  .bank-copy{
+    flex:none;background:none;border:none;cursor:pointer;padding:2px 0;
+    font-family:'Jost',sans-serif;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;
+    color:var(--burgundy);border-bottom:1px solid rgba(122,31,51,.35);
+  }
+  .bank-copy:hover{color:var(--rose);border-color:var(--rose)}
+  .bank-copy:focus-visible{outline:2px solid var(--rose);outline-offset:3px}
   @media (max-width:760px){.gift-grid{grid-template-columns:1fr}}
+  @media (max-width:420px){
+    .bank-details{padding:4px 14px}
+    .bank-row{gap:10px}
+    .bank-row dt{flex:0 0 96px;white-space:nowrap;letter-spacing:.1em}
+    .bank-row dd{font-size:18px}
+  }
 
   /* =========================================================
      SECTIONS (placeholders — built one at a time)
@@ -841,8 +857,11 @@
           <h3>Honeymoon &amp; Home Fund</h3>
           <p>If you’d prefer to make a monetary contribution towards our future together, please send it to the account details below. Whether it helps us make memories on our honeymoon or put the finishing touches on our first home together, your contribution would be deeply appreciated.</p>
           <p class="note">Entirely optional, always appreciated.</p>
-          <!-- When the image is ready: set data-src, e.g. data-src="images/bank-details.png" -->
-          <div class="bank-img ph-bank" data-src="" role="img" aria-label="Bank details"><span class="ph-label">Bank details image<br>coming soon</span></div>
+          <dl class="bank-details">
+            <div class="bank-row"><dt>Name</dt><dd>Margaret Browne</dd></div>
+            <div class="bank-row"><dt>Sort code</dt><dd>60-84-07</dd><button type="button" class="bank-copy" data-copy="608407" aria-label="Copy sort code">Copy</button></div>
+            <div class="bank-row"><dt>Account no.</dt><dd>12277582</dd><button type="button" class="bank-copy" data-copy="12277582" aria-label="Copy account number">Copy</button></div>
+          </dl>
         </div>
       </div>
     </div>
@@ -877,7 +896,7 @@
   });
 
   // Venue photos
-  document.querySelectorAll('.venue-photo[data-src], .mood-photo[data-src], .portrait[data-src], .bank-img[data-src]').forEach(el => {
+  document.querySelectorAll('.venue-photo[data-src], .mood-photo[data-src], .portrait[data-src]').forEach(el => {
     const src = el.dataset.src;
     if (!src) return;
     const img = new Image();
@@ -945,6 +964,17 @@
   }
   const cdTimer = setInterval(tick, 1000);
   tick();
+
+  /* ---------- Copy buttons for the bank details ---------- */
+  document.querySelectorAll('.bank-copy').forEach(b => b.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(b.dataset.copy);
+      b.textContent = 'Copied';
+    } catch (e) {
+      b.textContent = 'Copy failed';
+    }
+    setTimeout(() => { b.textContent = 'Copy'; }, 1800);
+  }));
 
   /* ---------- Fade sections in as they scroll into view ---------- */
   const io = new IntersectionObserver(entries => entries.forEach(e => {
