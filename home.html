@@ -424,7 +424,8 @@
   @media (max-width:700px){
     .mood-grid{grid-template-columns:1fr 1fr}
     .mood-grid figure:nth-child(2) .mood-photo{transform:none}
-    .mood-grid figure:nth-child(3){grid-column:1 / -1;justify-self:center;width:calc(50% - 7px)}
+    /* Phones: colour swatch full width on top, the two outfit photos side by side below */
+    .mood-grid figure.mood-swatch{grid-column:1 / -1;order:-1}
   }
 
   /* =========================================================
@@ -774,7 +775,7 @@
       </div>
       <!-- To add photos: set data-src, e.g. data-src="images/mood-1.jpg" -->
       <div class="mood-grid">
-        <figure class="reveal"><div class="mood-photo ph-m1" data-src="img/IMG_3798.png" role="img" aria-label="Dress code inspiration 1"><span class="ph-label">Mood photo 1</span></div></figure>
+        <figure class="reveal mood-swatch"><div class="mood-photo ph-m1" data-src="img/IMG_3798.png" role="img" aria-label="Dress code inspiration 1"><span class="ph-label">Mood photo 1</span></div></figure>
         <figure class="reveal"><div class="mood-photo ph-m2" data-src="img/IMG_3808.png" role="img" aria-label="Dress code inspiration 2"><span class="ph-label">Mood photo 2</span></div></figure>
         <figure class="reveal"><div class="mood-photo ph-m3" data-src="img/IMG_4046.png" role="img" aria-label="Dress code inspiration 3"><span class="ph-label">Mood photo 3</span></div></figure>
       </div>
