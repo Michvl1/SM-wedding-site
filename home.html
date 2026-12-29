@@ -146,6 +146,24 @@
     background:linear-gradient(var(--blush),transparent);
     animation:drip 2.4s ease-in-out infinite;transform-origin:top;
   }
+  /* Countdown under the date */
+  .countdown{
+    display:flex;justify-content:center;gap:clamp(8px,2vw,18px);margin-top:clamp(20px,3vw,32px);
+    opacity:0;animation:rise 1.2s 1.15s ease forwards;
+  }
+  .cd-unit{
+    min-width:clamp(64px,9vw,88px);padding:11px 6px 10px;
+    border:1px solid rgba(242,191,200,.45);background:rgba(30,6,12,.24);
+  }
+  .cd-num{
+    display:block;font-size:clamp(28px,4vw,40px);font-weight:500;line-height:1;color:#fff;
+    font-variant-numeric:lining-nums tabular-nums;
+  }
+  .cd-lbl{
+    display:block;margin-top:7px;
+    font-family:'Jost',sans-serif;font-size:clamp(9px,1vw,10.5px);letter-spacing:.22em;text-transform:uppercase;color:var(--pink);
+  }
+  .cd-done{font-family:'Pinyon Script',cursive;font-size:clamp(34px,5vw,48px);color:var(--pink);line-height:1.2}
   @keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
   @keyframes fade{to{opacity:1}}
   @keyframes drip{0%{transform:scaleY(0)}50%{transform:scaleY(1)}100%{transform:scaleY(0);opacity:0}}
@@ -387,12 +405,12 @@
 
   .mood-grid{
     display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(14px,2.4vw,28px);
-    margin-top:clamp(40px,6vw,64px);
+    margin-top:clamp(40px,6vw,64px);align-items:start;
   }
   .mood-grid figure{margin:0}
   .mood-photo{
     position:relative;aspect-ratio:3/4;overflow:hidden;border-radius:3px;
-    background-size:cover;background-position:center;
+    background-size:contain;background-position:center;background-repeat:no-repeat;
     box-shadow:0 26px 50px -30px rgba(94,22,38,.5);
   }
   .mood-grid figure:nth-child(2) .mood-photo{transform:translateY(clamp(0px,3vw,36px))}
@@ -406,8 +424,7 @@
   @media (max-width:700px){
     .mood-grid{grid-template-columns:1fr 1fr}
     .mood-grid figure:nth-child(2) .mood-photo{transform:none}
-    .mood-grid figure:nth-child(3){grid-column:1 / -1}
-    .mood-grid figure:nth-child(3) .mood-photo{aspect-ratio:4/3}
+    .mood-grid figure:nth-child(3){grid-column:1 / -1;justify-self:center;width:calc(50% - 7px)}
   }
 
   /* =========================================================
@@ -527,7 +544,7 @@
   @media (prefers-reduced-motion:reduce){
     html{scroll-behavior:auto}
     .slide.moving{transition:none}
-    .eyebrow,.names,.date,.scroll{animation:none;opacity:1}
+    .eyebrow,.names,.date,.scroll,.countdown{animation:none;opacity:1}
   }
 </style>
 </head>
@@ -570,6 +587,12 @@
     <span class="eyebrow">You're in</span>
     <h1 class="names"><span class="n">Samuel</span> <span class="amp">&amp;</span> <span class="n">Margaret</span></h1>
     <p class="date">25th March 2027</p>
+    <div class="countdown" id="countdown" role="timer" aria-label="Countdown to the wedding">
+      <div class="cd-unit"><span class="cd-num" id="cd-days">--</span><span class="cd-lbl">Days</span></div>
+      <div class="cd-unit"><span class="cd-num" id="cd-hours">--</span><span class="cd-lbl">Hours</span></div>
+      <div class="cd-unit"><span class="cd-num" id="cd-mins">--</span><span class="cd-lbl">Mins</span></div>
+      <div class="cd-unit"><span class="cd-num" id="cd-secs">--</span><span class="cd-lbl">Secs</span></div>
+    </div>
   </div>
 
   <a class="scroll" href="#story">Scroll</a>
@@ -664,7 +687,7 @@
         </div>
         <div class="row">
           <dt>Parking</dt>
-          <dd><p>Residential parking bays are available nearby, but a parking permit will be required to park in these spaces. Permits will cost approximately £6. We will shortly circulate a form to collect vehicle registration details and arrange payment for the permits.</p></dd>
+          <dd><p>Residential parking bays are available nearby, but a parking permit will be required to park in these spaces. Permits will cost approximately £6. Guests who require parking will be able to provide their vehicle registration details through the RSVP link. Once we have received your details, we will be in touch to arrange payment for the permit.</p></dd>
         </div>
         <div class="row">
           <dt>Closest station</dt>
@@ -861,6 +884,8 @@
     img.onload = () => {
       el.classList.remove('ph-church', 'ph-reception', 'ph-m1', 'ph-m2', 'ph-m3', 'ph-p', 'alt', 'ph-bank');
       el.style.backgroundImage = `url("${src}")`;
+      // Mood board: the frame takes the photo's own shape, so nothing is cropped
+      if (el.classList.contains('mood-photo') && img.naturalWidth) el.style.aspectRatio = `${img.naturalWidth} / ${img.naturalHeight}`;
       const lbl = el.querySelector('.ph-label'); if (lbl) lbl.remove();
     };
     img.src = src;
@@ -897,6 +922,29 @@
   function stop(){ clearInterval(timer); timer = null; }
   start();
   document.addEventListener('visibilitychange', () => document.hidden ? stop() : start());
+
+  /* ---------- Countdown to the ceremony (12:00 PM, 25 March 2027, London time) ---------- */
+  const WEDDING = Date.parse('2027-03-25T12:00:00Z');   // London is on GMT until 28 March, so 12:00Z = 12:00 PM
+  const cd = document.getElementById('countdown');
+  const pad = n => String(n).padStart(2, '0');
+  function tick() {
+    let diff = WEDDING - Date.now();
+    if (diff <= 0) {
+      cd.innerHTML = '<p class="cd-done">Just married</p>';
+      clearInterval(cdTimer);
+      return;
+    }
+    const d = Math.floor(diff / 864e5); diff -= d * 864e5;
+    const h = Math.floor(diff / 36e5);  diff -= h * 36e5;
+    const m = Math.floor(diff / 6e4);   diff -= m * 6e4;
+    const sec = Math.floor(diff / 1e3);
+    document.getElementById('cd-days').textContent = d;
+    document.getElementById('cd-hours').textContent = pad(h);
+    document.getElementById('cd-mins').textContent = pad(m);
+    document.getElementById('cd-secs').textContent = pad(sec);
+  }
+  const cdTimer = setInterval(tick, 1000);
+  tick();
 
   /* ---------- Fade sections in as they scroll into view ---------- */
   const io = new IntersectionObserver(entries => entries.forEach(e => {
