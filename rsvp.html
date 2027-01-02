@@ -3,52 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Samuel &amp; Margaret — 25th March 2027</title>
+<title>RSVP — Samuel &amp; Margaret</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Pinyon+Script&family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Jost:wght@400;500&display=swap" rel="stylesheet">
-<!-- ============================================================
-     GUEST-ONLY GUARD — paste this inside <head> in home.html,
-     straight after the Google Fonts <link> line.
-     Anyone who isn't a signed-in, confirmed guest is sent back
-     to the log-in page (index.html).
-     ============================================================ -->
-<script src="firebase-config.js"></script>
-<script>
-(() => {
-  const FB = window.FIREBASE_CONFIG;
-  if (!FB || !FB.apiKey || FB.apiKey.startsWith('YOUR_')) return;   // preview mode: no guard
-  const root = document.documentElement;
-  root.style.visibility = 'hidden';                                    // hide until checked
-  const toLogin = q => location.replace('index.html' + (q || ''));
-  const giveUp = setTimeout(() => toLogin(), 12000);                   // no connection: back to log-in
-  (async () => {
-    try {
-      const v = window.FIREBASE_SDK_VERSION;
-      const [a, au, fs] = await Promise.all([
-        import(`https://www.gstatic.com/firebasejs/${v}/firebase-app.js`),
-        import(`https://www.gstatic.com/firebasejs/${v}/firebase-auth.js`),
-        import(`https://www.gstatic.com/firebasejs/${v}/firebase-firestore.js`),
-      ]);
-      const app = a.getApps()[0] || a.initializeApp(FB);
-      const auth = au.getAuth(app), db = fs.getFirestore(app);
-      await auth.authStateReady();
-      const user = auth.currentUser;
-      if (!user) return toLogin();
-      let ok = false;
-      try {
-        const snap = await fs.getDoc(fs.doc(db, 'logins', (user.email || '').toLowerCase()));
-        ok = snap.exists() && snap.data().active === true;
-      } catch (e) { ok = false; }
-      if (!ok) { await au.signOut(auth); return toLogin('?reason=not-confirmed'); }
-      clearTimeout(giveUp);
-      root.style.visibility = '';
-      // Optional: call signOutGuest() from a "Sign out" link
-      window.signOutGuest = async () => { await au.signOut(auth); toLogin(); };
-    } catch (e) { toLogin(); }
-  })();
-})();
-</script>
 <style>
   :root{
     --wine:#5E1626;
@@ -57,1032 +15,519 @@
     --rose:#C9707F;
     --pink:#F2BFC8;
     --blush:#FBE9EC;
-    --cream:#FFF8F6;
-    --ink:#3A1A20;
-    --slide-ms:7000;      /* how long each photo stays */
-    --slide-move:2.4s;    /* how long the sideways slide takes */
+    --error:#FFB3BF;
   }
   *{box-sizing:border-box;margin:0;padding:0}
-  html{scroll-behavior:smooth}
-  body{font-family:'Cormorant Garamond',Georgia,serif;color:var(--ink);background:var(--cream);-webkit-font-smoothing:antialiased}
-  section[id],header[id]{scroll-margin-top:0}
+  body{
+    min-height:100vh;min-height:100svh;
+    background:var(--wine);color:var(--blush);
+    font-family:'Cormorant Garamond',Georgia,serif;-webkit-font-smoothing:antialiased;
+    padding:clamp(56px,9vw,96px) 24px;
+  }
+  .wrap{width:100%;max-width:560px;margin:0 auto;text-align:center}
 
-  /* =========================================================
-     HERO
-     ========================================================= */
-  .hero{
-    position:relative;height:100vh;height:100svh;min-height:560px;
-    overflow:hidden;isolation:isolate;background:var(--wine-deep);
-    display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;
-  }
-
-  /* Slides: each sits off to the right, slides in, then slides out to the left */
-  .slides{position:absolute;inset:0;z-index:-2}
-  .slide{
-    position:absolute;inset:0;overflow:hidden;
-    transform:translateX(100%);
-  }
-  .slide.active{transform:translateX(0)}
-  .slide.leaving{transform:translateX(-100%)}
-  .slide.moving{transition:transform var(--slide-move) cubic-bezier(.65,0,.35,1)}
-  /* Whole photo always visible (contain); the edges are filled with a blurred copy of the same photo */
-  .slide .img{
-    position:absolute;inset:0;
-    background-image:var(--src);background-size:contain;background-position:center;background-repeat:no-repeat;
-  }
-  .slide .img::before{
-    content:"";position:absolute;inset:-60px;z-index:-1;
-    background-image:var(--src);background-size:cover;background-position:center;
-    filter:blur(40px) brightness(.55) saturate(1.1);
-  }
-  .slide{isolation:isolate}
-
-  /* Placeholder colours until real photos are added */
-  .ph1{background:radial-gradient(ellipse at 30% 30%,#C9707F 0%,transparent 55%),linear-gradient(160deg,#7A1F33,#3E0D19)}
-  .ph2{background:radial-gradient(ellipse at 70% 20%,#F2BFC8 0%,transparent 50%),linear-gradient(200deg,#9A3B4E,#4A1220)}
-  .ph3{background:radial-gradient(ellipse at 50% 80%,#E8A3B0 0%,transparent 55%),linear-gradient(140deg,#5E1626,#2E0912)}
-  .ph4{background:radial-gradient(ellipse at 20% 70%,#F2BFC8 0%,transparent 45%),linear-gradient(180deg,#8B2A3F,#3E0D19)}
-  .ph5{background:radial-gradient(ellipse at 80% 60%,#C9707F 0%,transparent 55%),linear-gradient(120deg,#3E0D19,#7A1F33)}
-  .ph6{background:radial-gradient(ellipse at 40% 20%,#FBE9EC 0%,transparent 40%),linear-gradient(170deg,#A44A5C,#4A1220)}
-  .ph7{background:radial-gradient(ellipse at 60% 40%,#D98A9A 0%,transparent 55%),linear-gradient(220deg,#6B1E2E,#2E0912)}
-
-  /* Darken photos so the white text always reads */
-  .shade{
-    position:absolute;inset:0;z-index:-1;pointer-events:none;
-    background:
-      linear-gradient(180deg, rgba(30,6,12,.35) 0%, rgba(30,6,12,.30) 45%, rgba(30,6,12,.55) 100%);
-  }
-
-  .hero-text{padding:0 24px}
-  .eyebrow{
-    display:block;margin-bottom:clamp(14px,2.4vw,26px);
-    font-family:'Cormorant Garamond',serif;font-weight:500;
-    font-size:clamp(15px,1.6vw,19px);letter-spacing:.42em;text-transform:uppercase;
-    color:var(--blush);
-    opacity:0;animation:rise 1.2s .2s ease forwards;
-  }
   .names{
     font-family:'Pinyon Script',cursive;font-weight:400;
-    font-size:clamp(64px,11.5vw,160px);line-height:1.08;color:#fff;
-    text-shadow:0 2px 30px rgba(30,6,12,.45);
-    opacity:0;animation:rise 1.4s .45s ease forwards;
+    font-size:clamp(38px,11vw,84px);line-height:1.15;color:#fff;white-space:nowrap;
   }
-  .names .amp{color:var(--pink);font-size:.62em;padding:0 .12em;vertical-align:.08em}
-  .date{
-    margin-top:clamp(18px,3vw,34px);
-    font-size:clamp(19px,2.2vw,26px);font-weight:500;color:var(--blush);
-    font-variant-numeric:lining-nums;
-    text-shadow:0 1px 16px rgba(30,6,12,.5);
-    opacity:0;animation:rise 1.2s .9s ease forwards;
+  .names .amp{color:var(--pink);font-size:.62em;padding:0 .1em;vertical-align:.08em}
+  .when{
+    margin-top:8px;font-size:clamp(17px,2vw,20px);font-weight:500;color:var(--blush);
+    font-variant-numeric:lining-nums;letter-spacing:.04em;
   }
-  .scroll{
-    position:absolute;left:50%;bottom:42px;transform:translateX(-50%);
-    font-style:italic;font-size:16px;letter-spacing:.42em;text-transform:uppercase;
-    color:var(--blush);text-decoration:none;padding:10px 0 10px .42em;
-    opacity:0;animation:fade 1.2s 1.4s ease forwards;
+  .divider{width:56px;height:1px;background:var(--pink);opacity:.6;margin:26px auto 28px}
+  h1{
+    font-family:'Jost',system-ui,sans-serif;font-weight:500;
+    font-size:13px;letter-spacing:.32em;text-transform:uppercase;color:var(--pink);
   }
-  .scroll::after{
-    content:"";display:block;width:1px;height:28px;margin:12px auto 0;
-    background:linear-gradient(var(--blush),transparent);
-    animation:drip 2.4s ease-in-out infinite;transform-origin:top;
-  }
-  /* Countdown under the date */
-  .countdown{
-    display:flex;justify-content:center;gap:clamp(8px,2vw,18px);margin-top:clamp(20px,3vw,32px);
-    opacity:0;animation:rise 1.2s 1.15s ease forwards;
-  }
-  .cd-unit{
-    min-width:clamp(64px,9vw,88px);padding:11px 6px 10px;
-    border:1px solid rgba(242,191,200,.45);background:rgba(30,6,12,.24);
-  }
-  .cd-num{
-    display:block;font-size:clamp(28px,4vw,40px);font-weight:500;line-height:1;color:#fff;
-    font-variant-numeric:lining-nums tabular-nums;
-  }
-  .cd-lbl{
-    display:block;margin-top:7px;
-    font-family:'Jost',sans-serif;font-size:clamp(9px,1vw,10.5px);letter-spacing:.22em;text-transform:uppercase;color:var(--pink);
-  }
-  .cd-done{font-family:'Pinyon Script',cursive;font-size:clamp(34px,5vw,48px);color:var(--pink);line-height:1.2}
-  @keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
-  @keyframes fade{to{opacity:1}}
-  @keyframes drip{0%{transform:scaleY(0)}50%{transform:scaleY(1)}100%{transform:scaleY(0);opacity:0}}
-
-  /* =========================================================
-     MENU
-     ========================================================= */
-  .menu-btn{
-    position:fixed;top:20px;right:20px;z-index:50;
-    width:58px;height:58px;border-radius:50%;
-    border:none;cursor:pointer;
-    background:rgba(251,233,236,.92);
-    box-shadow:0 6px 24px rgba(30,6,12,.25);
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
-    transition:background .3s,transform .3s;
-    -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
-  }
-  .menu-btn:hover{background:#fff;transform:scale(1.04)}
-  .menu-btn:focus-visible{outline:2px solid var(--pink);outline-offset:3px}
-  .menu-btn span{display:block;width:22px;height:1.5px;background:var(--wine);transition:transform .35s,opacity .25s}
-  .menu-open .menu-btn span:nth-child(1){transform:translateY(6.5px) rotate(45deg)}
-  .menu-open .menu-btn span:nth-child(2){opacity:0}
-  .menu-open .menu-btn span:nth-child(3){transform:translateY(-6.5px) rotate(-45deg)}
-
-  .menu{
-    position:fixed;inset:0;z-index:40;
-    background:var(--wine);
-    display:flex;align-items:center;justify-content:center;
-    opacity:0;visibility:hidden;transition:opacity .45s ease,visibility 0s .45s;
-  }
-  .menu-open .menu{opacity:1;visibility:visible;transition:opacity .45s ease}
-  .menu{overflow-y:auto;-webkit-overflow-scrolling:touch}
-  .menu ol{list-style:none;text-align:center;padding:80px 24px;margin:auto}
-  @media (max-height:640px){.menu ol{padding:70px 24px 24px}}
-  .menu li{
-    opacity:0;transform:translateY(12px);
-    transition:opacity .5s ease,transform .5s ease;
-  }
-  .menu-open .menu li{opacity:1;transform:none}
-  .menu-open .menu li:nth-child(1){transition-delay:.08s}
-  .menu-open .menu li:nth-child(2){transition-delay:.12s}
-  .menu-open .menu li:nth-child(3){transition-delay:.16s}
-  .menu-open .menu li:nth-child(4){transition-delay:.20s}
-  .menu-open .menu li:nth-child(5){transition-delay:.24s}
-  .menu-open .menu li:nth-child(6){transition-delay:.28s}
-  .menu-open .menu li:nth-child(7){transition-delay:.32s}
-  .menu-open .menu li:nth-child(8){transition-delay:.36s}
-  .menu-open .menu li:nth-child(9){transition-delay:.40s}
-  .menu-open .menu li:nth-child(10){transition-delay:.44s}
-  .menu a{
-    display:inline-block;padding:7px 10px;
-    font-size:min(clamp(24px,4.4vh,38px),7.6vw);color:var(--blush);white-space:nowrap;text-decoration:none;
-    transition:color .25s;
-  }
-  .menu a:hover,.menu a:focus-visible{color:#fff;outline:none}
-  .menu a:hover em,.menu a:focus-visible em{color:var(--pink)}
-  .menu a em{
-    font-family:'Jost',sans-serif;font-style:normal;font-size:11px;letter-spacing:.24em;
-    color:var(--rose);margin-right:14px;vertical-align:.5em;transition:color .25s;
-  }
-  .menu-names{
-    position:absolute;top:30px;left:0;right:0;text-align:center;
-    font-family:'Pinyon Script',cursive;font-size:30px;color:var(--pink);
-  }
-  .menu-open{overflow:hidden}
-
-  /* =========================================================
-     I. OUR LOVE STORY
-     ========================================================= */
-  .story{background:var(--cream);padding:clamp(90px,12vw,140px) 24px;position:relative;overflow:hidden}
-  .story::before{
-    content:"";position:absolute;top:-180px;right:-180px;width:460px;height:460px;border-radius:50%;
-    background:radial-gradient(circle,rgba(242,191,200,.45),transparent 70%);pointer-events:none;
-  }
-  .story-inner{max-width:680px;margin:0 auto;position:relative}
-  .story .numeral{justify-content:center}
-  .story h2{
-    font-weight:400;font-size:clamp(42px,6.4vw,66px);line-height:1.1;color:var(--wine);text-align:center;
-  }
-  .story h2 em{font-family:'Pinyon Script',cursive;font-style:normal;color:var(--rose);font-size:1.14em}
-  .story-meta{
-    display:flex;justify-content:center;align-items:center;gap:14px;margin:18px 0 46px;
-    font-family:'Jost',sans-serif;font-size:11.5px;letter-spacing:.26em;text-transform:uppercase;color:#8A5A63;
-  }
-  .story-meta i{width:5px;height:5px;border-radius:50%;background:var(--rose);display:block}
-  .story-body p{
-    font-size:clamp(19px,1.9vw,21px);line-height:1.8;color:var(--ink);
-    margin-bottom:1.3em;text-wrap:pretty;
-  }
-  .story-body p:first-child::first-letter{
-    float:left;font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;color:var(--burgundy);
-    font-size:3.6em;line-height:.78;padding:.1em .1em 0 0;margin-bottom:-.1em;
-  }
-  .story-body .verse{white-space:nowrap;font-style:italic;color:var(--burgundy)}
-  .flourish{display:block;width:150px;margin:44px auto 0}
-
-  .reveal{opacity:0;transform:translateY(22px);transition:opacity 1s ease,transform 1s ease}
-  .reveal.in{opacity:1;transform:none}
-  @media (prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}}
-
-  /* =========================================================
-     II. OUR WEDDING DAY
-     ========================================================= */
-  .wedding-day{background:var(--blush);padding:clamp(90px,12vw,140px) 24px}
-  .wd-inner{max-width:1080px;margin:0 auto}
-  .wedding-day .numeral{justify-content:center}
-  .wedding-day h2{
-    font-weight:400;font-size:clamp(42px,6.4vw,66px);line-height:1.1;color:var(--wine);text-align:center;
-  }
-  .wedding-day h2 em{font-family:'Pinyon Script',cursive;font-style:normal;color:var(--rose);font-size:1.14em}
-  .wd-intro{
-    max-width:680px;margin:26px auto 0;text-align:center;
-    font-size:clamp(19px,1.9vw,21px);line-height:1.8;color:var(--ink);text-wrap:pretty;
+  .deadline{margin:18px auto 0;max-width:460px;padding:12px 18px;border:1px solid rgba(242,191,200,.4);border-radius:2px;font-size:17px;line-height:1.55;text-align:center;color:var(--cream,#FFF8F6);text-wrap:balance}
+  .deadline strong{font-weight:600;color:var(--pink,#F2BFC8)}
+  .hint{
+    margin:12px auto 0;max-width:460px;font-size:19px;font-style:italic;line-height:1.55;opacity:.92;text-wrap:balance;
   }
 
-  .venues-pair{
-    display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:clamp(16px,3vw,36px);
-    margin-top:clamp(50px,7vw,80px);
+  /* ---------- Form ---------- */
+  form{margin-top:40px;text-align:left}
+  fieldset{border:none;margin:0 0 30px;padding:0;min-width:0}
+  legend,label.lbl{
+    display:block;margin-bottom:10px;padding:0;
+    font-family:'Jost',system-ui,sans-serif;font-size:11px;font-weight:500;
+    letter-spacing:.22em;text-transform:uppercase;color:var(--pink);
   }
-  .venue-card{margin:0;text-align:center}
-  .venue-photo{
-    position:relative;aspect-ratio:4/5;overflow:hidden;
-    border-radius:999px 999px 4px 4px;
-    background-size:cover;background-position:center;
-    box-shadow:0 30px 60px -34px rgba(94,22,38,.55);
-  }
-  .venue-photo.ph-church{background-image:radial-gradient(circle at 35% 25%,rgba(255,255,255,.45),transparent 45%),linear-gradient(165deg,#E8A3B0,#9A3B4E 70%,#5E1626)}
-  .venue-photo.ph-reception{background-image:radial-gradient(circle at 65% 25%,rgba(255,255,255,.45),transparent 45%),linear-gradient(195deg,#F2BFC8,#C9707F 55%,#7A1F33)}
-  .venue-photo .ph-label{
-    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-    font-family:'Jost',sans-serif;font-size:11px;letter-spacing:.26em;text-transform:uppercase;color:rgba(255,255,255,.85);
-  }
-  .venue-frame{padding:10px;border:1px solid rgba(122,31,51,.2);border-radius:999px 999px 8px 8px}
-  .venue-card figcaption{margin-top:22px}
-  .venue-card .tag{
-    display:block;font-family:'Jost',sans-serif;font-size:11px;letter-spacing:.26em;text-transform:uppercase;color:var(--rose);
-  }
-  .venue-card .vname{display:block;margin-top:6px;font-size:clamp(24px,2.6vw,30px);color:var(--wine)}
+  .opt{font-weight:400;letter-spacing:.12em;text-transform:none;font-size:12px;opacity:.75;margin-left:4px}
+  .field{margin-bottom:24px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
 
-  .travel-link{
-    display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--burgundy);text-align:center;
+  input[type="text"],input[type="email"],input[type="tel"],textarea{
+    width:100%;padding:15px 16px;
+    font-family:'Jost',system-ui,sans-serif;font-size:16px;color:#fff;
+    background:rgba(255,255,255,.06);
+    border:1px solid rgba(242,191,200,.4);border-radius:2px;
+    outline:none;transition:border-color .25s,background .25s;
   }
-  .travel-link .line{width:1px;height:46px;background:linear-gradient(transparent,var(--rose),transparent)}
-  .travel-link .drive{
-    font-family:'Jost',sans-serif;font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;line-height:1.7;
-  }
-  .travel-link svg{width:30px;height:30px}
+  textarea{min-height:110px;resize:vertical;line-height:1.5}
+  input::placeholder,textarea::placeholder{color:rgba(251,233,236,.45)}
+  input:focus,textarea:focus{border-color:var(--pink);background:rgba(255,255,255,.1)}
+  [aria-invalid="true"]{border-color:var(--error)!important}
 
-  @media (max-width:760px){
-    .venues-pair{grid-template-columns:1fr;gap:20px;max-width:380px;margin-left:auto;margin-right:auto}
-    .travel-link .line{height:28px}
+  /* Accept / decline cards */
+  .choices{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .choice{position:relative;display:flex}
+  .choice span{flex:1}
+  .choice input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+  .choice span{
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+    min-height:92px;padding:16px 12px;text-align:center;
+    border:1px solid rgba(242,191,200,.4);border-radius:2px;
+    background:rgba(255,255,255,.04);
+    transition:background .25s,border-color .25s,color .25s;
+    font-size:21px;color:var(--blush);line-height:1.2;
   }
+  .choice small{
+    font-family:'Jost',system-ui,sans-serif;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;opacity:.75;
+  }
+  .choice input:hover + span{border-color:var(--pink)}
+  .choice input:focus-visible + span{outline:2px solid #fff;outline-offset:3px}
+  .choice input:checked + span{background:var(--pink);border-color:var(--pink);color:var(--wine-deep)}
+  .choices[aria-invalid="true"] .choice span{border-color:var(--error)}
 
-  /* =========================================================
-     III & IV. CEREMONY / RECEPTION DETAILS
-     ========================================================= */
-  .event-sec{padding:clamp(90px,12vw,140px) 24px}
-  .event-sec.cream{background:var(--cream)}
-  .event-sec.blush{background:var(--blush)}
-  .event-inner{max-width:880px;margin:0 auto}
-  .event-sec .numeral{justify-content:center}
-  .event-sec h2{
-    font-weight:400;font-size:clamp(40px,6vw,62px);line-height:1.12;color:var(--wine);text-align:center;
+  /* Event checkboxes */
+  .events{display:grid;gap:10px}
+  .event{
+    display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;
+    padding:14px 16px;border:1px solid rgba(242,191,200,.3);border-radius:2px;
+    background:rgba(255,255,255,.04);cursor:pointer;transition:border-color .25s,background .25s;
   }
-  .event-sec h2 em{font-family:'Pinyon Script',cursive;font-style:normal;color:var(--rose);font-size:1.14em}
+  .event:hover{border-color:var(--pink)}
+  .event input{
+    appearance:none;-webkit-appearance:none;width:20px;height:20px;margin:0;cursor:pointer;
+    border:1px solid var(--pink);border-radius:2px;display:grid;place-content:center;
+  }
+  .event input::after{
+    content:"";width:10px;height:6px;border-left:2px solid var(--wine-deep);border-bottom:2px solid var(--wine-deep);
+    transform:rotate(-45deg) translate(1px,-1px);opacity:0;
+  }
+  .event input:checked{background:var(--pink)}
+  .event input:checked::after{opacity:1}
+  .event input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+  .event:has(input:checked){border-color:var(--pink);background:rgba(242,191,200,.1)}
+  .event .t{font-size:20px;color:#fff;line-height:1.25}
+  .event .d{display:block;font-family:'Jost',system-ui,sans-serif;font-size:12px;letter-spacing:.06em;color:var(--blush);opacity:.75;margin-top:2px}
+  .events[aria-invalid="true"] .event{border-color:var(--error)}
 
-  .event-time{
-    text-align:center;margin:28px auto 46px;
+  /* Parking permit */
+  .permit{display:none;margin:-6px 0 30px;padding:20px 18px 4px;border:1px dashed rgba(242,191,200,.4);border-radius:2px}
+  .white-selected .permit{display:block}
+  .permit legend.q{
+    float:left;width:100%;margin:0;padding:0;
+    font-family:'Cormorant Garamond',Georgia,serif;font-size:20px;font-weight:500;
+    letter-spacing:0;text-transform:none;color:#fff;line-height:1.4;
   }
-  .event-time .lbl{
-    display:block;font-family:'Jost',sans-serif;font-size:11px;letter-spacing:.26em;text-transform:uppercase;color:#8A5A63;
-  }
-  .event-time .t{
-    display:inline-block;margin-top:8px;padding:10px 30px;
-    font-size:clamp(30px,4vw,40px);font-weight:500;color:var(--burgundy);font-variant-numeric:lining-nums;
-    border-top:1px solid rgba(122,31,51,.25);border-bottom:1px solid rgba(122,31,51,.25);
-  }
+  .permit legend.q + *{clear:both}
+  .permit .q small{display:block;margin-top:6px;font-family:'Jost',system-ui,sans-serif;font-weight:400;font-size:13px;letter-spacing:.02em;text-transform:none;color:var(--blush);opacity:.85;line-height:1.55}
+  .permit .choices{margin-top:0;padding-top:18px}
+  .permit .choice span{min-height:56px;font-size:18px}
+  .reg-field{display:none;margin-top:18px}
+  .driving .reg-field{display:block}
+  #vehicleReg{text-transform:uppercase;letter-spacing:.12em;font-weight:500}
+  #vehicleReg::placeholder{letter-spacing:.12em;text-transform:none}
+  .permit .error{margin-bottom:12px}
+  .permit-gap{height:14px}
 
-  .details{
-    background:#fff;border:1px solid rgba(122,31,51,.14);position:relative;
-    padding:clamp(8px,2vw,14px) clamp(22px,4vw,48px);
-  }
-  .details::before{content:"";position:absolute;inset:7px;border:1px solid rgba(122,31,51,.07);pointer-events:none}
-  .row{
-    display:grid;grid-template-columns:170px 1fr;gap:10px 32px;
-    padding:clamp(22px,3vw,30px) 0;border-bottom:1px solid rgba(122,31,51,.12);
-  }
-  .row:last-child{border-bottom:none}
-  .row dt{
-    font-family:'Jost',sans-serif;font-size:11px;font-weight:500;letter-spacing:.24em;text-transform:uppercase;color:var(--rose);
-    padding-top:6px;
-  }
-  .row dd{font-size:clamp(18px,1.8vw,20px);line-height:1.7;color:var(--ink);font-variant-numeric:lining-nums}
-  .row dd p+p{margin-top:.8em}
-  .row .vname{display:block;font-size:clamp(24px,2.6vw,29px);color:var(--wine);line-height:1.3}
-  .row address{font-style:normal;color:#6E4750}
-  .map-link{
-    display:inline-flex;align-items:center;gap:8px;margin-top:12px;
-    font-family:'Jost',sans-serif;font-size:11px;letter-spacing:.22em;text-transform:uppercase;
-    color:var(--burgundy);text-decoration:none;border-bottom:1px solid rgba(122,31,51,.35);padding-bottom:3px;
-    transition:color .25s,border-color .25s;
-  }
-  .map-link:hover{color:var(--rose);border-color:var(--rose)}
-  .car-parks{list-style:none;margin-top:14px}
-  .car-parks li{padding:12px 0;border-top:1px dashed rgba(122,31,51,.18)}
-  .car-parks li:first-child{border-top:none;padding-top:4px}
-  .car-parks b{display:block;font-weight:500;color:var(--wine)}
-  .car-parks address{font-size:.95em}
-  .car-parks .map-link{margin-top:6px;font-size:10px}
+  .attending-only{display:none}
+  .attending .attending-only{display:block}
 
-  @media (max-width:640px){
-    .row{grid-template-columns:1fr;gap:6px}
-    .row dt{padding-top:0}
+  .error{
+    display:none;margin-top:8px;
+    font-family:'Jost',system-ui,sans-serif;font-size:13px;color:var(--error);
   }
+  .error.show{display:block}
+  .form-error{
+    display:none;margin-bottom:22px;padding:12px 14px;text-align:center;
+    border:1px solid var(--error);color:var(--error);
+    font-family:'Jost',system-ui,sans-serif;font-size:14px;
+  }
+  .form-error.show{display:block}
 
-  /* =========================================================
-     V. SCHEDULE
-     ========================================================= */
-  .schedule-sec{background:var(--wine);color:var(--blush);padding:clamp(90px,12vw,140px) 24px}
-  .schedule-inner{max-width:640px;margin:0 auto;text-align:center}
-  .schedule-sec .numeral{justify-content:center;color:var(--pink)}
-  .schedule-sec .numeral::before,.schedule-sec .numeral::after{background:var(--pink)}
-  .schedule-sec h2{font-weight:400;font-size:clamp(42px,6.4vw,66px);line-height:1.1;color:#fff}
-  .schedule-sec h2 em{font-family:'Pinyon Script',cursive;font-style:normal;color:var(--pink);font-size:1.14em}
-  .timeline{list-style:none;margin:clamp(40px,6vw,60px) auto 0;padding:0}
-  .timeline li{display:flex;flex-direction:column;align-items:center}
-  .timeline .step{
-    font-family:'Jost',sans-serif;font-size:11px;font-weight:500;letter-spacing:.26em;color:var(--rose);
-    font-variant-numeric:lining-nums tabular-nums;
-  }
-  .timeline .what{margin-top:6px;font-size:clamp(26px,3.4vw,32px);line-height:1.2;color:#fff}
-  .timeline li:not(:last-child)::after{
-    content:"";display:block;width:1px;height:clamp(26px,4vw,36px);margin:16px 0;
-    background:linear-gradient(rgba(242,191,200,.7),rgba(242,191,200,.15));
-  }
-  .timeline li.key .what{color:var(--pink)}
+  .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 
-  /* =========================================================
-     V & VI. DRESS CODE + MOOD BOARD
-     ========================================================= */
-  .dress-sec{background:var(--cream);padding:clamp(90px,12vw,140px) 24px}
-  .mood-sec{background:var(--blush);padding:clamp(90px,12vw,140px) 24px}
-  .dress-inner{max-width:720px;margin:0 auto;text-align:center}
-  .mood-inner{max-width:1120px;margin:0 auto}
-  .dress-sec .numeral,.mood-sec .numeral{justify-content:center}
-  .dress-sec h2,.mood-sec h2{
-    font-weight:400;font-size:clamp(40px,6vw,62px);line-height:1.12;color:var(--wine);text-align:center;
+  button[type="submit"]{
+    width:100%;margin-top:6px;padding:17px 20px;
+    font-family:'Jost',system-ui,sans-serif;font-size:12px;font-weight:500;
+    letter-spacing:.28em;text-transform:uppercase;
+    color:var(--wine-deep);background:var(--pink);
+    border:none;border-radius:2px;cursor:pointer;transition:background .25s;
   }
-  .dress-sec h2 em,.mood-sec h2 em{font-family:'Pinyon Script',cursive;font-style:normal;color:var(--rose);font-size:1.14em;white-space:nowrap}
-  .dress-body{margin-top:34px}
-  .dress-body p{
-    font-size:clamp(19px,1.9vw,21px);line-height:1.8;color:var(--ink);text-wrap:pretty;
-  }
-  .dress-body p+p{margin-top:1.2em}
-  .dress-body .aso{
-    margin-top:34px;padding:30px clamp(20px,4vw,40px);
-    background:#fff;border:1px solid rgba(122,31,51,.14);position:relative;
-  }
-  .dress-body .aso::before{content:"";position:absolute;inset:7px;border:1px solid rgba(122,31,51,.07);pointer-events:none}
-  .dress-body .aso .tag{
-    display:block;margin-bottom:12px;
-    font-family:'Jost',sans-serif;font-size:11px;font-weight:500;letter-spacing:.26em;text-transform:uppercase;color:var(--rose);
-  }
+  button[type="submit"]:hover{background:#fff}
+  button[type="submit"]:focus-visible{outline:2px solid #fff;outline-offset:3px}
+  button[type="submit"][disabled]{opacity:.7;cursor:wait}
 
-  .mood-grid{
-    display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(14px,2.4vw,28px);
-    margin-top:clamp(40px,6vw,64px);align-items:start;
+  .back{margin-top:30px;font-size:19px;font-style:italic;color:var(--blush)}
+  .back a{
+    font-family:'Jost',system-ui,sans-serif;font-style:normal;font-size:11px;letter-spacing:.22em;text-transform:uppercase;
+    color:var(--pink);text-decoration:none;border-bottom:1px solid rgba(242,191,200,.45);padding-bottom:3px;margin-left:6px;white-space:nowrap;
   }
-  .mood-grid figure{margin:0}
-  .mood-photo{
-    position:relative;aspect-ratio:3/4;overflow:hidden;border-radius:3px;
-    background-size:contain;background-position:center;background-repeat:no-repeat;
-    box-shadow:0 26px 50px -30px rgba(94,22,38,.5);
-  }
-  .mood-grid figure:nth-child(2) .mood-photo{transform:translateY(clamp(0px,3vw,36px))}
-  .mood-photo.ph-m1{background-image:radial-gradient(circle at 30% 20%,rgba(255,255,255,.5),transparent 45%),linear-gradient(160deg,#F2BFC8,#C9707F 60%,#7A1F33)}
-  .mood-photo.ph-m2{background-image:radial-gradient(circle at 70% 25%,rgba(255,255,255,.45),transparent 45%),linear-gradient(190deg,#C9707F,#7A1F33 60%,#3E0D19)}
-  .mood-photo.ph-m3{background-image:radial-gradient(circle at 40% 30%,rgba(255,255,255,.55),transparent 45%),linear-gradient(170deg,#FBE9EC,#E8A3B0 55%,#9A3B4E)}
-  .mood-photo .ph-label{
-    position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
-    font-family:'Jost',sans-serif;font-size:11px;letter-spacing:.26em;text-transform:uppercase;color:rgba(255,255,255,.85);
-  }
-  @media (max-width:700px){
-    .mood-grid{grid-template-columns:1fr 1fr}
-    .mood-grid figure:nth-child(2) .mood-photo{transform:none}
-    /* Phones: colour swatch full width on top, the two outfit photos side by side below */
-    .mood-grid figure.mood-swatch{grid-column:1 / -1;order:-1}
-  }
+  .back a:hover{color:#fff;border-color:#fff}
 
-  /* =========================================================
-     VII. WEDDING PARTY
-     ========================================================= */
-  .party-sec{background:var(--cream);padding:clamp(90px,12vw,140px) 24px}
-  .party-inner{max-width:1120px;margin:0 auto}
-  .party-sec .numeral,.registry-sec .numeral{justify-content:center}
-  .party-sec h2,.registry-sec h2{
-    font-weight:400;font-size:clamp(40px,6vw,62px);line-height:1.12;color:var(--wine);text-align:center;
-  }
-  .party-sec h2 em,.registry-sec h2 em{font-family:'Pinyon Script',cursive;font-style:normal;color:var(--rose);font-size:1.14em;white-space:nowrap}
-  .party-group{margin-top:clamp(50px,7vw,76px)}
-  .party-group h3{
-    text-align:center;font-family:'Pinyon Script',cursive;font-weight:400;
-    font-size:clamp(40px,5vw,52px);color:var(--rose);line-height:1;
-  }
-  .party-group h3::after{content:"";display:block;width:50px;height:1px;background:var(--rose);opacity:.5;margin:18px auto 0}
-  .people{
-    display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(20px,3vw,36px) clamp(14px,2.4vw,28px);
-    margin-top:clamp(30px,4vw,44px);
-  }
-  .person{text-align:center;margin:0}
-  .portrait{
-    aspect-ratio:3/4;border-radius:999px 999px 6px 6px;overflow:hidden;position:relative;
-    background-size:cover;background-position:center top;
-    box-shadow:0 24px 44px -30px rgba(94,22,38,.55);
-  }
-  .portrait.ph-p{background-image:linear-gradient(170deg,#F7D4DA,#E3A4B0 55%,#B65A6C)}
-  .portrait.ph-p.alt{background-image:linear-gradient(170deg,#E8B3BD,#B65A6C 55%,#6B1E2E)}
-  .portrait.ph-p::after{
-    /* simple silhouette placeholder */
-    content:"";position:absolute;left:50%;bottom:0;transform:translateX(-50%);
-    width:62%;aspect-ratio:1/1.05;
-    background:
-      radial-gradient(circle at 50% 30%, rgba(255,255,255,.55) 0 22%, transparent 23%),
-      radial-gradient(ellipse 50% 42% at 50% 100%, rgba(255,255,255,.45) 0 99%, transparent 100%);
-  }
-  .person figcaption{margin-top:16px}
-  .person .nm{display:block;font-size:clamp(20px,2vw,23px);color:var(--wine);line-height:1.3}
-  .person .rl{
-    display:block;margin-top:4px;
-    font-family:'Jost',sans-serif;font-size:10.5px;letter-spacing:.22em;text-transform:uppercase;color:#8A5A63;
-  }
-  @media (max-width:760px){.people{grid-template-columns:repeat(2,1fr)}}
+  /* ---------- Thank-you state ---------- */
+  .thanks{display:none;margin-top:40px}
+  .done .thanks{display:block}
+  .done form,.done .intro{display:none}
+  .thanks .big{font-family:'Pinyon Script',cursive;font-size:clamp(46px,9vw,64px);color:#fff;line-height:1.1}
+  .thanks p{margin-top:16px;font-size:20px;line-height:1.6;text-wrap:balance}
+  .thanks .sub{font-style:italic;opacity:.85;font-size:18px}
 
-  /* =========================================================
-     VIII. REGISTRY
-     ========================================================= */
-  .registry-sec{background:var(--blush);padding:clamp(90px,12vw,140px) 24px}
-  .registry-inner{max-width:1000px;margin:0 auto}
-  .registry-intro{
-    max-width:700px;margin:28px auto 0;text-align:center;
-    font-size:clamp(19px,1.9vw,21px);line-height:1.8;color:var(--ink);text-wrap:pretty;
-  }
-  .gift-grid{display:grid;grid-template-columns:1fr 1fr;gap:clamp(18px,3vw,30px);margin-top:clamp(44px,6vw,64px);align-items:start}
-  .gift{
-    background:#fff;border:1px solid rgba(122,31,51,.14);position:relative;text-align:center;
-    padding:clamp(34px,4vw,48px) clamp(22px,3.4vw,40px);
-  }
-  .gift::before{content:"";position:absolute;inset:7px;border:1px solid rgba(122,31,51,.07);pointer-events:none}
-  .gift .tag{
-    display:block;font-family:'Jost',sans-serif;font-size:11px;font-weight:500;letter-spacing:.26em;text-transform:uppercase;color:var(--rose);
-  }
-  .gift h3{margin-top:10px;font-weight:400;font-size:clamp(26px,2.8vw,32px);color:var(--wine);line-height:1.2}
-  .gift p{margin-top:16px;font-size:clamp(18px,1.8vw,20px);line-height:1.75;color:var(--ink);text-wrap:pretty}
-  .gift .note{font-style:italic;color:var(--burgundy)}
-  .gift-btn{
-    display:inline-flex;align-items:center;gap:10px;margin-top:26px;
-    padding:15px 26px;font-family:'Jost',sans-serif;font-size:11.5px;font-weight:500;letter-spacing:.24em;text-transform:uppercase;
-    color:var(--blush);background:var(--burgundy);text-decoration:none;border-radius:2px;transition:background .25s;
-  }
-  .gift-btn:hover{background:var(--wine-deep)}
-  .gift-btn.pending{background:transparent;color:var(--burgundy);border:1px dashed rgba(122,31,51,.5);cursor:default}
-  .bank-details{
-    margin:26px auto 0;max-width:360px;padding:6px 20px;text-align:left;
-    background:var(--blush);border:1px solid rgba(122,31,51,.16);border-radius:3px;
-  }
-  .bank-row{
-    display:flex;align-items:baseline;gap:12px;padding:13px 0;border-bottom:1px solid rgba(122,31,51,.12);
-  }
-  .bank-row:last-child{border-bottom:none}
-  .bank-row dt{
-    flex:0 0 112px;font-family:'Jost',sans-serif;font-size:10.5px;font-weight:500;letter-spacing:.2em;text-transform:uppercase;color:var(--rose);
-  }
-  .bank-row dd{flex:1;font-size:20px;color:var(--wine);font-variant-numeric:lining-nums tabular-nums;letter-spacing:.02em}
-  .bank-copy{
-    flex:none;background:none;border:none;cursor:pointer;padding:2px 0;
-    font-family:'Jost',sans-serif;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;
-    color:var(--burgundy);border-bottom:1px solid rgba(122,31,51,.35);
-  }
-  .bank-copy:hover{color:var(--rose);border-color:var(--rose)}
-  .bank-copy:focus-visible{outline:2px solid var(--rose);outline-offset:3px}
-  @media (max-width:760px){.gift-grid{grid-template-columns:1fr}}
-  @media (max-width:420px){
-    .bank-details{padding:4px 14px}
-    .bank-row{gap:10px}
-    .bank-row dt{flex:0 0 96px;white-space:nowrap;letter-spacing:.1em}
-    .bank-row dd{font-size:18px}
-  }
-
-  /* =========================================================
-     SECTIONS (placeholders — built one at a time)
-     ========================================================= */
-  .section{
-    min-height:70vh;padding:110px 24px;
-    display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
-  }
-  .section:nth-of-type(even){background:var(--blush)}
-  .section:nth-of-type(odd){background:var(--cream)}
-  .numeral{
-    font-family:'Jost',sans-serif;font-size:11.5px;letter-spacing:.28em;text-transform:uppercase;color:var(--rose);
-    display:flex;align-items:center;gap:16px;margin-bottom:14px;
-  }
-  .numeral::before,.numeral::after{content:"";width:44px;height:1px;background:var(--rose);opacity:.5}
-  .section h2{font-weight:400;font-size:clamp(40px,6vw,60px);line-height:1.1;color:var(--wine)}
-  .section h2 em{font-family:'Pinyon Script',cursive;font-style:normal;color:var(--rose);font-size:1.12em}
-  .soon{margin-top:18px;font-style:italic;font-size:19px;color:#8A5A63}
-
-  footer{background:var(--wine-deep);color:var(--pink);text-align:center;padding:60px 24px}
-  footer .f-names{font-family:'Pinyon Script',cursive;font-size:48px;color:#fff}
-  footer a{color:var(--pink);font-family:'Jost',sans-serif;font-size:11px;letter-spacing:.24em;text-transform:uppercase}
-  footer .credit{margin-top:34px;font-family:'Jost',sans-serif;font-size:10.5px;letter-spacing:.08em;color:rgba(242,191,200,.45)}
-  footer .credit a{font-size:inherit;letter-spacing:inherit;text-transform:none;color:inherit;text-decoration:none;border-bottom:1px solid rgba(242,191,200,.2);transition:color .25s,border-color .25s}
-  footer .credit a:hover{color:var(--pink);border-color:var(--pink)}
-
-  @media (max-width:600px){
-    .names .n,.names .amp{display:block}
-    .names{line-height:1.02}
-    .names .amp{margin:.02em 0 .06em}
-    .menu-btn{top:14px;right:14px;width:52px;height:52px}
-  }
-  @media (prefers-reduced-motion:reduce){
-    html{scroll-behavior:auto}
-    .slide.moving{transition:none}
-    .eyebrow,.names,.date,.scroll,.countdown{animation:none;opacity:1}
+  @media (max-width:520px){
+    .row2{grid-template-columns:1fr}
+    .choice span{min-height:84px;font-size:19px}
   }
 </style>
 </head>
 <body>
 
-<!-- ============ MENU ============ -->
-<button class="menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="menu" aria-label="Open menu">
-  <span></span><span></span><span></span>
-</button>
-<nav class="menu" id="menu" aria-label="Sections">
-  <div class="menu-names" aria-hidden="true">S &amp; M</div>
-  <ol>
-    <li><a href="#home"><em>—</em>Home</a></li>
-    <li><a href="#story"><em>I</em>Our love story</a></li>
-    <li><a href="#wedding-day"><em>II</em>Our wedding day</a></li>
-    <li><a href="#white-wedding"><em>III</em>White wedding</a></li>
-    <li><a href="#reception"><em>IV</em>Traditional &amp; reception</a></li>
-    <li><a href="#schedule"><em>V</em>Schedule</a></li>
-    <li><a href="#dress-code"><em>VI</em>Dress code</a></li>
-    <li><a href="#mood-board"><em>VII</em>Mood board</a></li>
-    <li><a href="#wedding-party"><em>VIII</em>Wedding party</a></li>
-    <li><a href="#registry"><em>IX</em>Registry</a></li>
-  </ol>
-</nav>
+<main class="wrap" id="page">
+  <div class="names">Samuel <span class="amp">&amp;</span> Margaret</div>
+  <p class="when">Thursday, 25th March 2027 · London</p>
+  <div class="divider"></div>
 
-<!-- ============ HERO ============ -->
-<header class="hero" id="home" aria-label="Samuel and Margaret, 25th March 2027">
-  <div class="slides" aria-hidden="true">
-    <!-- To use real photos: set  on each slide, e.g. data-src="images/1.jpg" -->
-     <div class="slide" data-src="img/IMG_2724.jpeg"><div class="img ph1"></div></div>
-    <div class="slide" data-src="img/IMG_2731.jpeg"><div class="img ph2"></div></div>
-    <div class="slide" data-src="img/IMG_2732.jpeg"><div class="img ph3"></div></div>
-    <div class="slide" data-src="img/IMG_2733.jpeg"><div class="img ph4"></div></div>
-    <div class="slide" data-src="img/IMG_2735.jpeg"><div class="img ph5"></div></div>
-    <div class="slide" data-src="img/IMG_2738.jpeg"><div class="img ph6"></div></div>
-    <div class="slide" data-src="img/IMG_2739.jpeg"><div class="img ph7"></div></div>
-  </div>
-  <div class="shade"></div>
-
-  <div class="hero-text">
-    <span class="eyebrow">You're in</span>
-    <h1 class="names"><span class="n">Samuel</span> <span class="amp">&amp;</span> <span class="n">Margaret</span></h1>
-    <p class="date">25th March 2027</p>
-    <div class="countdown" id="countdown" role="timer" aria-label="Countdown to the wedding">
-      <div class="cd-unit"><span class="cd-num" id="cd-days">--</span><span class="cd-lbl">Days</span></div>
-      <div class="cd-unit"><span class="cd-num" id="cd-hours">--</span><span class="cd-lbl">Hours</span></div>
-      <div class="cd-unit"><span class="cd-num" id="cd-mins">--</span><span class="cd-lbl">Mins</span></div>
-      <div class="cd-unit"><span class="cd-num" id="cd-secs">--</span><span class="cd-lbl">Secs</span></div>
-    </div>
+  <div class="intro">
+    <h1>RSVP</h1>
+    <p class="hint">Please let us know if you can join us. Once your RSVP has been confirmed, we’ll email you your log-in details for the wedding website.</p>
+    <p class="deadline">Kindly respond by <strong>Friday, 15th January 2027</strong>. If we haven’t received your RSVP by then, we will assume you are unable to attend.</p>
   </div>
 
-  <a class="scroll" href="#story">Scroll</a>
-</header>
+  <form id="rsvp" novalidate>
+    <div class="form-error" id="form-error" role="alert"></div>
 
-<!-- ============ SECTIONS (to be built) ============ -->
-<main>
-  <!-- I. OUR LOVE STORY -->
-  <section class="story" id="story">
-    <div class="story-inner">
-      <div class="reveal">
-        <div class="numeral">I · How we met</div>
-        <h2>Our Love <em>Story</em></h2>
-        <div class="story-meta">Loughborough <i></i> 2019</div>
-      </div>
-
-      <div class="story-body">
-        <p class="reveal">Our love story began in 2019 in a small university town called Loughborough. Samuel made his move and approached Margaret in the club at the infamous Selected Sounds. Although he failed to secure Margaret’s phone number, he managed to get her Snapchat details instead… and the rest, as they say, is history!</p>
-
-        <p class="reveal">The past seven years have been an incredible journey. We’ve both grown and changed so much that we sometimes struggle to recognise the people we were when we first met! From being young and dumb to becoming the people we are today, we’re grateful to God for the growth, the lessons and every experience that has shaped us along the way.</p>
-
-        <p class="reveal">One of the most defining chapters of our relationship came when we both gave our lives to Christ and made the decision to put God at the centre of our relationship. Our perspective changed, and we began to approach our relationship with greater purpose and intentionality. We were no longer simply dating; we were building towards something greater, and marriage became the goal.</p>
-
-        <p class="reveal">Over the past couple of years, God has continued to work in and through us, preparing our hearts for this next chapter. Now, we’re ready to take this step of faith and make a lifelong commitment before God and our loved ones: to choose one another every day, to love sacrificially, and to build a marriage that reflects the love that Jesus Christ displayed to all of us on the cross <span class="verse">(Ephesians 5:25)</span>.</p>
-      </div>
-
-      <svg class="flourish reveal" viewBox="0 0 150 20" fill="none" stroke="#C9707F" stroke-width="1" aria-hidden="true">
-        <path d="M0 10 H56"/><path d="M94 10 H150"/>
-        <path d="M75 2 C81 8 81 12 75 18 C69 12 69 8 75 2Z" fill="#F2BFC8"/>
-        <circle cx="63" cy="10" r="1.6" fill="#C9707F"/><circle cx="87" cy="10" r="1.6" fill="#C9707F"/>
-      </svg>
+    <!-- Spam trap: real guests never see or fill this -->
+    <div class="hp" aria-hidden="true">
+      <label for="website">Leave this empty</label>
+      <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
     </div>
-  </section>
-  <!-- II. OUR WEDDING DAY -->
-  <section class="wedding-day" id="wedding-day">
-    <div class="wd-inner">
-      <div class="reveal">
-        <div class="numeral">II · The day</div>
-        <h2>Our Wedding <em>Day</em></h2>
-        <p class="wd-intro">Our day will unfold across two beautiful London venues, beginning with our white wedding ceremony before continuing with our traditional wedding celebration and reception. Please note that the two venues are approximately 30 minutes’ drive apart, so we encourage guests to plan their journeys accordingly and allow additional time for travel, taking London traffic into consideration.</p>
+
+    <div class="row2">
+      <div class="field">
+        <label class="lbl" for="firstName">First name</label>
+        <input type="text" id="firstName" name="firstName" maxlength="80" autocomplete="given-name" aria-describedby="firstName-error">
+        <span class="error" id="firstName-error">Please enter your first name.</span>
       </div>
-
-      <div class="venues-pair">
-        <!-- To add photos: set data-src, e.g. data-src="images/church.jpg" -->
-        <figure class="venue-card reveal">
-          <div class="venue-frame">
-            <div class="venue-photo ph-church" data-src="img/IMG_3292.jpeg" role="img" aria-label="Elim Church Leytonstone"><span class="ph-label">Church photo</span></div>
-          </div>
-          <figcaption>
-            <span class="tag">The ceremony</span>
-            <span class="vname">Elim Church Leytonstone</span>
-          </figcaption>
-        </figure>
-
-        <div class="travel-link reveal" aria-label="About 30 minutes' drive between venues">
-          <span class="line"></span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M5 16V11.5L7 7h10l2 4.5V16"/><path d="M3.5 16h17"/><circle cx="7.5" cy="16.5" r="1.6"/><circle cx="16.5" cy="16.5" r="1.6"/><path d="M5.5 11.5h13"/>
-          </svg>
-          <span class="drive">approx.<br>30 mins</span>
-          <span class="line"></span>
-        </div>
-
-        <figure class="venue-card reveal">
-          <div class="venue-frame">
-            <div class="venue-photo ph-reception" data-src="img/IMG_3293.jpeg" role="img" aria-label="Regency Banqueting Suite"><span class="ph-label">Reception photo</span></div>
-          </div>
-          <figcaption>
-            <span class="tag">Traditional wedding &amp; reception</span>
-            <span class="vname">Regency Banqueting Suite</span>
-          </figcaption>
-        </figure>
+      <div class="field">
+        <label class="lbl" for="lastName">Last name</label>
+        <input type="text" id="lastName" name="lastName" maxlength="80" autocomplete="family-name" aria-describedby="lastName-error">
+        <span class="error" id="lastName-error">Please enter your last name.</span>
       </div>
     </div>
-  </section>
-  <!-- III. WHITE WEDDING CEREMONY -->
-  <section class="event-sec cream" id="white-wedding">
-    <div class="event-inner">
-      <div class="reveal">
-        <div class="numeral">III · The ceremony</div>
-        <h2>White Wedding <em>Ceremony</em></h2>
-        <div class="event-time"><span class="lbl">Ceremony start time</span><span class="t">12:00 PM</span></div>
-      </div>
-      <dl class="details reveal">
-        <div class="row">
-          <dt>Venue</dt>
-          <dd>
-            <span class="vname">Elim Church Leytonstone</span>
-            <address>Hainault Road, London, E11 1EL</address>
-            <a class="map-link" href="https://www.google.com/maps/search/?api=1&amp;query=Elim+Church+Leytonstone+Hainault+Road%2C+London%2C+E11+1EL" target="_blank" rel="noopener">Open in Google Maps →</a>
-          </dd>
-        </div>
-        <div class="row">
-          <dt>Parking</dt>
-          <dd><p>Residential parking bays are available nearby, but a parking permit will be required to park in these spaces. Permits will cost approximately £6. Guests who require parking will be able to provide their vehicle registration details through the RSVP link. Once we have received your details, we will be in touch to arrange payment for the permit.</p></dd>
-        </div>
-        <div class="row">
-          <dt>Closest station</dt>
-          <dd>Leytonstone Underground Station (approximately 7 minutes’ walk).</dd>
-        </div>
-      </dl>
-    </div>
-  </section>
 
-  <!-- IV. TRADITIONAL WEDDING & RECEPTION -->
-  <section class="event-sec blush" id="reception">
-    <div class="event-inner">
-      <div class="reveal">
-        <div class="numeral">IV · The celebration</div>
-        <h2>Traditional Wedding <em>&amp; Reception</em></h2>
-        <div class="event-time"><span class="lbl">Ceremony start time</span><span class="t">3:30 PM</span></div>
-      </div>
-      <dl class="details reveal">
-        <div class="row">
-          <dt>Venue</dt>
-          <dd>
-            <span class="vname">Regency Banqueting Suite</span>
-            <address>113 Bruce Grove, London, N17 6UR</address>
-            <a class="map-link" href="https://www.google.com/maps/search/?api=1&amp;query=Regency+Banqueting+Suite+113+Bruce+Grove%2C+London%2C+N17+6UR" target="_blank" rel="noopener">Open in Google Maps →</a>
-          </dd>
-        </div>
-        <div class="row">
-          <dt>Parking</dt>
-          <dd><p>Approximately 40 parking spaces are available at the venue and will be allocated on a first-come, first-served basis.</p>
-            <p>Should the venue car park be full, additional paid parking is available at the following locations, approximately 5–10 minutes’ walk away:</p>
-            <ul class="car-parks">
-              <li><b>Stoneleigh Road Car Park A</b><address>442 High Road, London, N17 9JB</address><a class="map-link" href="https://www.google.com/maps/search/?api=1&amp;query=442+High+Road%2C+London%2C+N17+9JB" target="_blank" rel="noopener">Map →</a></li>
-              <li><b>Stoneleigh Road Car Park B</b><address>1G Chesnut Road, London, N17 9ES</address><a class="map-link" href="https://www.google.com/maps/search/?api=1&amp;query=1G+Chesnut+Road%2C+London%2C+N17+9ES" target="_blank" rel="noopener">Map →</a></li>
-              <li><b>Stoneleigh Road Car Park C</b><address>302 Stoneleigh Road, London, N17 9JG</address><a class="map-link" href="https://www.google.com/maps/search/?api=1&amp;query=302+Stoneleigh+Road%2C+London%2C+N17+9JG" target="_blank" rel="noopener">Map →</a></li>
-            </ul></dd>
-        </div>
-        <div class="row">
-          <dt>Closest station</dt>
-          <dd>Bruce Grove Overground Station (approximately 2 minutes’ walk).</dd>
-        </div>
-      </dl>
+    <div class="field">
+      <label class="lbl" for="email">Email</label>
+      <input type="email" id="email" name="email" maxlength="254" autocomplete="email" inputmode="email" placeholder="you@example.com" aria-describedby="email-error email-help">
+      <span class="error" id="email-error">Please enter a valid email address.</span>
     </div>
-  </section>
 
-  <!-- V. SCHEDULE -->
-  <section class="schedule-sec" id="schedule">
-    <div class="schedule-inner">
-      <div class="reveal">
-        <div class="numeral">V · Order of the day</div>
-        <h2>The <em>Schedule</em></h2>
-      </div>
-      <ol class="timeline">
-        <li class="reveal key"><span class="step">01</span><span class="what">White Wedding</span></li>
-        <li class="reveal"><span class="step">02</span><span class="what">Welcome Drinks &amp; Canapés</span></li>
-        <li class="reveal key"><span class="step">03</span><span class="what">Traditional Wedding</span></li>
-        <li class="reveal"><span class="step">04</span><span class="what">Cake Cutting</span></li>
-        <li class="reveal"><span class="step">05</span><span class="what">Dinner Service</span></li>
-        <li class="reveal"><span class="step">06</span><span class="what">Speeches</span></li>
-        <li class="reveal"><span class="step">07</span><span class="what">Party Time</span></li>
-      </ol>
+    <div class="field">
+      <label class="lbl" for="phone">Phone number</label>
+      <input type="tel" id="phone" name="phone" maxlength="40" autocomplete="tel" inputmode="tel" placeholder="e.g. 07700 900123" aria-describedby="phone-error">
+      <span class="error" id="phone-error">Please enter your phone number.</span>
     </div>
-  </section>
 
-  <!-- VI. DRESS CODE -->
-  <section class="dress-sec" id="dress-code">
-    <div class="dress-inner">
-      <div class="reveal">
-        <div class="numeral">VI · What to wear</div>
-        <h2>Dress <em>Code</em></h2>
+    <fieldset>
+      <legend>Will you be joining us?</legend>
+      <div class="choices" id="attending-group" role="radiogroup" aria-describedby="attending-error">
+        <label class="choice">
+          <input type="radio" name="attending" value="yes">
+          <span>Joyfully accept<small>I’ll be there</small></span>
+        </label>
+        <label class="choice">
+          <input type="radio" name="attending" value="no">
+          <span>Regretfully decline<small>I can’t make it</small></span>
+        </label>
       </div>
-      <div class="dress-body">
-        <p class="reveal">You are welcome to wear the same outfit for both the White Wedding and Traditional Wedding, but if you would prefer to change after the White Wedding, you are more than welcome to do so.</p>
-        <div class="aso reveal">
-          <span class="tag">Aso Ebi</span>
-          <p>For guests who have purchased Aso Ebi, you are welcome to wear your Aso Ebi for both celebrations. Alternatively, if you would prefer to change outfits for either occasion, please feel free to do so.</p>
+      <span class="error" id="attending-error">Please let us know if you can attend.</span>
+    </fieldset>
+
+    <div class="attending-only">
+      <fieldset>
+        <legend>Which celebrations will you attend?</legend>
+        <div class="events" id="events-group" aria-describedby="events-error">
+          <label class="event">
+            <input type="checkbox" name="events" value="white_wedding" checked>
+            <span><span class="t">White Wedding Ceremony</span><span class="d">12:00 PM · Elim Church Leytonstone</span></span>
+          </label>
+          <label class="event">
+            <input type="checkbox" name="events" value="traditional_reception" checked>
+            <span><span class="t">Traditional Wedding &amp; Reception</span><span class="d">3:30 PM · Regency Banqueting Suite</span></span>
+          </label>
         </div>
+        <span class="error" id="events-error">Please choose at least one celebration.</span>
+      </fieldset>
+
+      <!-- Parking permit (only if attending the White Wedding) -->
+      <fieldset class="permit" id="permit">
+        <legend class="q">Will you be driving to the church?
+          <small>Parking near Elim Church needs a residential permit (approx. £6). Add your vehicle registration and we’ll arrange your permit.</small>
+        </legend>
+        <div class="choices" id="driving-group" role="radiogroup" aria-describedby="driving-error">
+          <label class="choice"><input type="radio" name="driving" value="yes"><span>Yes, I’ll drive</span></label>
+          <label class="choice"><input type="radio" name="driving" value="no"><span>No</span></label>
+        </div>
+        <span class="error" id="driving-error">Please let us know if you’ll be driving.</span>
+        <div class="reg-field">
+          <label class="lbl" for="vehicleReg">Vehicle registration</label>
+          <input type="text" id="vehicleReg" name="vehicleReg" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="10" placeholder="e.g. AB12 CDE" aria-describedby="vehicleReg-error">
+          <span class="error" id="vehicleReg-error">Please enter your vehicle registration.</span>
+        </div>
+        <div class="permit-gap"></div>
+      </fieldset>
+
+      <div class="field">
+        <label class="lbl" for="dietary">Dietary requirements <span class="opt">(optional)</span></label>
+        <input type="text" id="dietary" name="dietary" maxlength="300" placeholder="e.g. vegetarian, nut allergy">
       </div>
     </div>
-  </section>
 
-  <!-- VI. DRESS CODE MOOD BOARD -->
-  <section class="mood-sec" id="mood-board">
-    <div class="mood-inner">
-      <div class="reveal">
-        <div class="numeral">VII · Inspiration</div>
-        <h2>Dress Code <em>Mood Board</em></h2>
-      </div>
-      <!-- To add photos: set data-src, e.g. data-src="images/mood-1.jpg" -->
-      <div class="mood-grid">
-        <figure class="reveal mood-swatch"><div class="mood-photo ph-m1" data-src="img/IMG_3798.png" role="img" aria-label="Dress code inspiration 1"><span class="ph-label">Mood photo 1</span></div></figure>
-        <figure class="reveal"><div class="mood-photo ph-m2" data-src="img/IMG_3808.png" role="img" aria-label="Dress code inspiration 2"><span class="ph-label">Mood photo 2</span></div></figure>
-        <figure class="reveal"><div class="mood-photo ph-m3" data-src="img/IMG_4046.png" role="img" aria-label="Dress code inspiration 3"><span class="ph-label">Mood photo 3</span></div></figure>
-      </div>
+    <div class="field">
+      <label class="lbl" for="message">A note for the couple <span class="opt">(optional)</span></label>
+      <textarea id="message" name="message" maxlength="2000" placeholder="Share a message or well wishes"></textarea>
     </div>
-  </section>
-  <!-- VII. WEDDING PARTY -->
-  <section class="party-sec" id="wedding-party">
-    <div class="party-inner">
-      <div class="reveal">
-        <div class="numeral">VIII · Standing with us</div>
-        <h2>Wedding <em>Party</em></h2>
-      </div>
-      <!-- To add photos: set data-src on each portrait, e.g. data-src="images/groomsman-1.jpg", and replace "Name" -->
-      <div class="party-group">
-        <h3 class="reveal">Groomsmen</h3>
-        <div class="people">
-          <figure class="person reveal">
-            <div class="portrait ph-p alt" data-src="img/RenderedImage.JPEG" role="img" aria-label="Best man"></div>
-            <figcaption><span class="nm">Jed</span><span class="rl">Best man</span></figcaption>
-          </figure>
-          <figure class="person reveal">
-            <div class="portrait ph-p alt" data-src="img/c990f184-ae58-4f7d-af60-642eba6f5d26.JPG" role="img" aria-label="Groomsman"></div>
-            <figcaption><span class="nm">Wale</span><span class="rl">Groomsman</span></figcaption>
-          </figure>
-          <figure class="person reveal">
-            <div class="portrait ph-p alt" data-src="img/IMG_0097.PNG" role="img" aria-label="Groomsman"></div>
-            <figcaption><span class="nm">Henry</span><span class="rl">Groomsman</span></figcaption>
-          </figure>
-          <figure class="person reveal">
-            <div class="portrait ph-p alt" data-src="img/8794CFDD-6C16-4467-B514-73ED5CB53B1F.JPG" style="background-position:center 100%" role="img" aria-label="Groomsman"></div>
-            <figcaption><span class="nm">Mide</span><span class="rl">Groomsman</span></figcaption>
-          </figure>
-              <figure class="person reveal">
-            <div class="portrait ph-p alt" data-src="img/IMG_8798.jpg" role="img" aria-label="Groomsman"></div>
-            <figcaption><span class="nm">Tunji</span><span class="rl">Groomsman</span></figcaption>
-          </figure>
-               <figure class="person reveal">
-            <div class="portrait ph-p alt" data-src="img/IMG_6567.PNG" role="img" aria-label="Groomsman"></div>
-            <figcaption><span class="nm">Ayomide</span><span class="rl">Groomsman</span></figcaption>
-          </figure>
-        </div>
-      </div>
-      <div class="party-group">
-        <h3 class="reveal">Bridesmaids</h3>
-        <div class="people">
-          <figure class="person reveal">
-            <div class="portrait ph-p" data-src="img/IMG_4108.jpeg" role="img" aria-label="Maid of honour"></div>
-            <figcaption><span class="nm">Mariah</span><span class="rl">Maid of honour</span></figcaption>
-          </figure>
-          <figure class="person reveal">
-            <div class="portrait ph-p" data-src="img/IMG_7013.jpeg" role="img" aria-label="Bridesmaid"></div>
-            <figcaption><span class="nm">Kumba</span><span class="rl">Bridesmaid</span></figcaption>
-          </figure>
-          <figure class="person reveal">
-            <div class="portrait ph-p" data-src="img/08CB8292-AF6F-42FB-9E3A-8FE21D7D78CE.jpeg" role="img" aria-label="Bridesmaid"></div>
-            <figcaption><span class="nm">Ash</span><span class="rl">Bridesmaid</span></figcaption>
-          </figure>
-          <figure class="person reveal">
-            <div class="portrait ph-p" data-src="img/IMG_4057.jpeg" role="img" aria-label="Bridesmaid"></div>
-            <figcaption><span class="nm">Pauline</span><span class="rl">Bridesmaid</span></figcaption>
-          </figure>
-              <figure class="person reveal">
-            <div class="portrait ph-p" data-src="img/IMG_8204.jpeg" role="img" aria-label="Bridesmaid"></div>
-            <figcaption><span class="nm">Lorraine</span><span class="rl">Bridesmaid</span></figcaption>
-          </figure>
-             <figure class="person reveal">
-            <div class="portrait ph-p" data-src="img/IMG_8462.jpeg" role="img" aria-label="Bridesmaid"></div>
-            <figcaption><span class="nm">Christina</span><span class="rl">Bridesmaid</span></figcaption>
-          </figure>
-             <figure class="person reveal">
-            <div class="portrait ph-p" data-src="img/IMG_4112.jpeg" role="img" aria-label="Bridesmaid"></div>
-            <figcaption><span class="nm">Bolu</span><span class="rl">Bridesmaid</span></figcaption>
-          </figure>
-             <figure class="person reveal">
-            <div class="portrait ph-p" data-src="img/IMG_9564.jpeg" role="img" aria-label="Bridesmaid"></div>
-            <figcaption><span class="nm">Ruth</span><span class="rl">Bridesmaid</span></figcaption>
-          </figure>
-               <figure class="person reveal">
-            <div class="portrait ph-p" data-src="img/c2ad83ff-03ad-4f17-80db-8fd7449f426c.jpeg" role="img" aria-label="Bridesmaid"></div>
-            <figcaption><span class="nm">Vanessa</span><span class="rl">Bridesmaid</span></figcaption>
-          </figure>
-              <figure class="person reveal">
-            <div class="portrait ph-p" data-src="img/b8651204-9691-46f0-882d-88ec374d137c.jpeg" role="img" aria-label="Bridesmaid"></div>
-            <figcaption><span class="nm">Hanna</span><span class="rl">Bridesmaid</span></figcaption>
-          </figure>
-             <figure class="person reveal">
-            <div class="portrait ph-p" data-src="img/e5718a6f-5614-4d2e-a540-f866432ecf20.jpeg" role="img" aria-label="Bridesmaid"></div>
-            <figcaption><span class="nm">Nassay</span><span class="rl">Bridesmaid</span></figcaption>
-          </figure>
-             <figure class="person reveal">
-            <div class="portrait ph-p" data-src="img/IMG_4100.jpeg" role="img" aria-label="Bridesmaid"></div>
-            <figcaption><span class="nm">Elizabeth</span><span class="rl">Bridesmaid</span></figcaption>
-          </figure>
-        </div>
-      </div>
-    </div>
-  </section>
 
-  <!-- VIII. REGISTRY -->
-  <section class="registry-sec" id="registry">
-    <div class="registry-inner">
-      <div class="reveal">
-        <div class="numeral">IX · Gifts</div>
-        <h2>Registry</h2>
-        <p class="registry-intro">Having you with us to celebrate this special chapter is truly more than we could ask for. If you’d like to give a little something, we’ve put together a small New Home Registry with a few things we’d love to have as we make our place a home - God bless you in advance.</p>
-      </div>
+    <button type="submit" id="submit">Send RSVP</button>
+  </form>
 
-      <div class="gift-grid">
-        <div class="gift reveal">
-          <span class="tag">Our new home</span>
-          <h3>New Home Registry</h3>
-          <p>A few things we’d love to have as we make our place a home.</p>
-          <!-- When the link is ready: replace href="#" with the Amazon storefront link,
-               remove the "pending" class and aria-disabled, and change the button text to "View our registry →" -->
-          <a class="gift-btn pending" href="#" aria-disabled="true" onclick="return false">Amazon storefront · link coming soon</a>
-        </div>
+  <!-- Shown after a successful RSVP -->
+  <div class="thanks" id="thanks" role="status" tabindex="-1">
+    <div class="big" id="thanks-title">Thank you</div>
+    <p id="thanks-msg"></p>
+    <p class="sub" id="thanks-sub"></p>
+  </div>
 
-        <div class="gift reveal">
-          <span class="tag">Entirely optional</span>
-          <h3>Honeymoon &amp; Home Fund</h3>
-          <p>If you’d prefer to make a monetary contribution towards our future together, please send it to the account details below. Whether it helps us make memories on our honeymoon or put the finishing touches on our first home together, your contribution would be deeply appreciated.</p>
-          <p class="note">Entirely optional, always appreciated.</p>
-          <dl class="bank-details">
-            <div class="bank-row"><dt>Name</dt><dd>Margaret Browne</dd></div>
-            <div class="bank-row"><dt>Sort code</dt><dd>60-84-07</dd><button type="button" class="bank-copy" data-copy="608407" aria-label="Copy sort code">Copy</button></div>
-            <div class="bank-row"><dt>Account no.</dt><dd>12277582</dd><button type="button" class="bank-copy" data-copy="12277582" aria-label="Copy account number">Copy</button></div>
-          </dl>
-        </div>
-      </div>
-    </div>
-  </section>
+  <p class="back">Already have your log-in? <a href="index.html">Enter the site</a></p>
 </main>
 
-<footer>
-  <div class="f-names">Samuel &amp; Margaret</div>
-  <p style="margin:6px 0 20px">25 · 03 · 2027</p>
-  <a href="#home">Back to top ↑</a>
-  <p class="credit">Page created by <a href="https://michvl1.github.io/MS-Portfolio/" target="_blank" rel="noopener">MS.dev</a></p>
-</footer>
-
+<script>
+  // Firebase project settings (sm-rsvp). Safe to include in a public page —
+  // the data is protected by firestore.rules, not by hiding these values.
+  window.FIREBASE_CONFIG = {
+    apiKey: "AIzaSyAurRhQohrdu58GUf6vb3fkAYgzz4tJ9Bs",
+    authDomain: "sm-rsvp.firebaseapp.com",
+    projectId: "sm-rsvp",
+    storageBucket: "sm-rsvp.firebasestorage.app",
+    messagingSenderId: "656997378902",
+    appId: "1:656997378902:web:b6e0ca3eccce63c823c4f7"
+  };
+  window.FIREBASE_SDK_VERSION = "12.19.0";
+</script>
 <script>
 (() => {
-  /* ---------- Sliding photos ---------- */
-  const slides = [...document.querySelectorAll('.slide')];
-  const ms = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--slide-ms')) || 7000;
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /*
+   * Saves one RSVP to Firestore: collection "rsvps", document ID = the guest's email (lower case).
+   * Settings live in firebase-config.js. Until they're filled in, this runs in preview mode
+   * and saves nothing.
+   *
+   * Document saved:
+   * {
+   *   firstName, lastName, email, phone,
+   *   attending: "yes" | "no",
+   *   events: ["white_wedding", "traditional_reception"],   // [] if not attending
+   *   dietary, message,
+   *   needsParkingPermit: true | false,
+   *   vehicleReg: "AB12 CDE" | "",
+   *   status: "pending",                                    // the admin portal changes this
+   *   submittedAt: <server timestamp>
+   * }
+   */
+  const FB = window.FIREBASE_CONFIG;
+  const FIREBASE_LIVE = !!(FB && FB.apiKey && !FB.apiKey.startsWith('YOUR_'));
 
-  // Swap in real photos where provided (placeholder stays if a photo fails to load)
-  slides.forEach(s => {
-    const src = s.dataset.src;
-    if (!src) return;
-    const img = new Image();
-    img.onload = () => {
-      const el = s.querySelector('.img');
-      el.className = 'img';
-      el.style.setProperty('--src', `url("${src}")`);
-    };
-    img.src = src;
-  });
+  /*
+   * Email notification for each new RSVP, sent through Web3Forms (free, 250 a month).
+   * Get a key at https://web3forms.com (enter the email that should receive the alerts;
+   * the key is emailed to you) and paste it below. Leave it as YOUR_WEB3FORMS_KEY to switch alerts off.
+   * The key is safe in a public page: it can only send emails to that one address.
+   */
+  const WEB3FORMS_KEY = 'c3d4b90d-162a-444e-89d4-94d08b6f9ea6';
+  const ADMIN_URL = new URL('admin.html', location.href).href;
 
-  // Venue photos
-  document.querySelectorAll('.venue-photo[data-src], .mood-photo[data-src], .portrait[data-src]').forEach(el => {
-    const src = el.dataset.src;
-    if (!src) return;
-    const img = new Image();
-    img.onload = () => {
-      el.classList.remove('ph-church', 'ph-reception', 'ph-m1', 'ph-m2', 'ph-m3', 'ph-p', 'alt', 'ph-bank');
-      el.style.backgroundImage = `url("${src}")`;
-      // Mood board: the frame takes the photo's own shape, so nothing is cropped
-      if (el.classList.contains('mood-photo') && img.naturalWidth) el.style.aspectRatio = `${img.naturalWidth} / ${img.naturalHeight}`;
-      const lbl = el.querySelector('.ph-label'); if (lbl) lbl.remove();
-    };
-    img.src = src;
-  });
-
-  let i = 0, timer = null, busy = false;
-  slides[0].classList.add('active');
-
-  function next() {
-    if (busy) return;
-    busy = true;
-    const cur = slides[i];
-    const nxt = slides[(i + 1) % slides.length];
-
-    // park the next slide on the right, with no animation
-    nxt.classList.remove('moving', 'leaving', 'active');
-    void nxt.offsetWidth;
-
-    // slide both: current out to the left, next in from the right
-    cur.classList.add('moving', 'leaving');
-    cur.classList.remove('active');
-    nxt.classList.add('moving', 'active');
-
-    const done = () => {
-      cur.classList.remove('moving', 'leaving');   // goes back to waiting on the right
-      nxt.classList.remove('moving');
-      busy = false;
-    };
-    if (reduce) done(); else setTimeout(done, parseFloat(getComputedStyle(cur).transitionDuration) * 1000 + 50);
-
-    i = (i + 1) % slides.length;
-  }
-  function start(){ stop(); timer = setInterval(next, ms); }
-  function stop(){ clearInterval(timer); timer = null; }
-  start();
-  document.addEventListener('visibilitychange', () => document.hidden ? stop() : start());
-
-  /* ---------- Countdown to the ceremony (12:00 PM, 25 March 2027, London time) ---------- */
-  const WEDDING = Date.parse('2027-03-25T12:00:00Z');   // London is on GMT until 28 March, so 12:00Z = 12:00 PM
-  const cd = document.getElementById('countdown');
-  const pad = n => String(n).padStart(2, '0');
-  function tick() {
-    let diff = WEDDING - Date.now();
-    if (diff <= 0) {
-      cd.innerHTML = '<p class="cd-done">Just married</p>';
-      clearInterval(cdTimer);
+  async function notifyCouple(data) {
+    if (!WEB3FORMS_KEY || WEB3FORMS_KEY.startsWith('YOUR_')) {
+      console.warn('Email alert skipped: no Web3Forms key in rsvp.html (WEB3FORMS_KEY).');
       return;
     }
-    const d = Math.floor(diff / 864e5); diff -= d * 864e5;
-    const h = Math.floor(diff / 36e5);  diff -= h * 36e5;
-    const m = Math.floor(diff / 6e4);   diff -= m * 6e4;
-    const sec = Math.floor(diff / 1e3);
-    document.getElementById('cd-days').textContent = d;
-    document.getElementById('cd-hours').textContent = pad(h);
-    document.getElementById('cd-mins').textContent = pad(m);
-    document.getElementById('cd-secs').textContent = pad(sec);
-  }
-  const cdTimer = setInterval(tick, 1000);
-  tick();
-
-  /* ---------- Copy buttons for the bank details ---------- */
-  document.querySelectorAll('.bank-copy').forEach(b => b.addEventListener('click', async () => {
+    const name = `${data.firstName} ${data.lastName}`;
+    const events = { white_wedding: 'White Wedding Ceremony', traditional_reception: 'Traditional Wedding & Reception' };
     try {
-      await navigator.clipboard.writeText(b.dataset.copy);
-      b.textContent = 'Copied';
+      const res = await fetch('https://api.web3forms.com/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+          access_key: WEB3FORMS_KEY,
+          subject: `New RSVP: ${name} (${data.attending === 'yes' ? 'attending' : 'not attending'})`,
+          from_name: 'Samuel & Margaret wedding website',
+          'Guest': name,
+          'Email': data.email,
+          'Phone': data.phone,
+          'Attending': data.attending === 'yes' ? 'Yes' : 'No',
+          'Celebrations': data.events.map(e => events[e] || e).join(', ') || '—',
+          'Dietary requirements': data.dietary || '—',
+          'Parking permit': data.needsParkingPermit ? `Yes (${data.vehicleReg})` : 'No',
+          'Note for the couple': data.message || '—',
+          'Next step': data.attending === 'yes'
+            ? `Confirm or reject them in the admin portal: ${ADMIN_URL}`
+            : `No action needed. You can see it in the admin portal: ${ADMIN_URL}`,
+        }),
+      });
+      const reply = await res.json().catch(() => ({}));
+      if (reply.success) console.info('Email alert sent.');
+      else console.warn('Email alert NOT sent. Web3Forms said:', reply.message || `HTTP ${res.status}`);
     } catch (e) {
-      b.textContent = 'Copy failed';
+      console.warn('RSVP saved, but the email alert could not be sent:', e);
     }
-    setTimeout(() => { b.textContent = 'Copy'; }, 1800);
-  }));
-
-  /* ---------- Fade sections in as they scroll into view ---------- */
-  const io = new IntersectionObserver(entries => entries.forEach(e => {
-    if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
-  }), { threshold: .15 });
-  document.querySelectorAll('.reveal').forEach(el => io.observe(el));
-
-  /* ---------- Menu ---------- */
-  const btn = document.getElementById('menu-btn');
-  const menu = document.getElementById('menu');
-  const links = [...menu.querySelectorAll('a')];
-
-  function setMenu(open) {
-    document.body.classList.toggle('menu-open', open);
-    btn.setAttribute('aria-expanded', open);
-    btn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
-    if (open) setTimeout(() => links[0].focus(), 200);
   }
-  btn.addEventListener('click', () => setMenu(!document.body.classList.contains('menu-open')));
-  links.forEach(a => a.addEventListener('click', () => setMenu(false)));
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && document.body.classList.contains('menu-open')) { setMenu(false); btn.focus(); }
+
+  async function submitRSVP(data) {
+    if (!FIREBASE_LIVE) {                       // preview mode
+      console.warn('RSVP page is in PREVIEW MODE — nothing is being saved. Check the Firebase config.');
+      await new Promise(r => setTimeout(r, 700));
+      return true;
+    }
+    const v = window.FIREBASE_SDK_VERSION;
+    const [appMod, fs] = await Promise.all([
+      import(`https://www.gstatic.com/firebasejs/${v}/firebase-app.js`),
+      import(`https://www.gstatic.com/firebasejs/${v}/firebase-firestore.js`),
+    ]);
+    const app = appMod.getApps()[0] || appMod.initializeApp(FB);
+    const db = fs.getFirestore(app);
+
+    const { submittedAt, ...fields } = data;
+    try {
+      await fs.setDoc(fs.doc(db, 'rsvps', data.email), {
+        ...fields,
+        status: 'pending',
+        submittedAt: fs.serverTimestamp(),
+      });
+    } catch (err) {
+      // The rules only allow creating a new RSVP. If one already exists for this email,
+      // Firestore refuses the write with "permission-denied".
+      if (err && err.code === 'permission-denied') throw new Error('duplicate');
+      throw err;
+    }
+    return true;
+  }
+
+  const page = document.getElementById('page');
+  const form = document.getElementById('rsvp');
+  const submit = document.getElementById('submit');
+  const formError = document.getElementById('form-error');
+  const $ = id => document.getElementById(id);
+
+  // Show event + dietary questions only when accepting
+  form.addEventListener('change', e => {
+    if (e.target.name === 'attending') {
+      form.classList.toggle('attending', e.target.value === 'yes');
+      setErr('attending', false);
+    }
+    if (e.target.name === 'events') setErr('events', false);
+    if (e.target.name === 'driving') {
+      form.classList.toggle('driving', e.target.value === 'yes');
+      setErr('driving', false);
+    }
+    syncPermit();
+  });
+  function syncPermit() {
+    const white = form.querySelector('input[name=events][value=white_wedding]').checked;
+    form.classList.toggle('white-selected', white);
+  }
+  syncPermit();
+  document.getElementById('vehicleReg').addEventListener('input', () => setErr('vehicleReg', false));
+
+  function setErr(key, on) {
+    const target = key === 'attending' ? $('attending-group') : key === 'events' ? $('events-group')
+                 : key === 'driving' ? $('driving-group') : $(key);
+    target.setAttribute('aria-invalid', on ? 'true' : 'false');
+    $(key + '-error').classList.toggle('show', on);
+  }
+  ['firstName', 'lastName', 'email', 'phone'].forEach(id =>
+    $(id).addEventListener('input', () => { setErr(id, false); formError.classList.remove('show'); })
+  );
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    formError.classList.remove('show');
+
+    // Spam trap
+    if ($('website').value) return;
+
+    const fd = new FormData(form);
+    const v = k => (fd.get(k) || '').toString().trim();
+    const attending = fd.get('attending');
+    const events = attending === 'yes' ? fd.getAll('events') : [];
+    const askPermit = events.includes('white_wedding');
+    const driving = askPermit ? fd.get('driving') : null;
+    const reg = v('vehicleReg').toUpperCase().replace(/\s+/g, ' ');
+
+    const checks = [
+      ['firstName', !!v('firstName')],
+      ['lastName', !!v('lastName')],
+      ['email', /^[^\s@\/]+@[^\s@\/]+\.[^\s@\/]+$/.test(v('email'))],
+      // phone: digits with optional +, spaces, brackets or dashes; 7 to 15 digits
+      ['phone', /^\+?[\d\s()-]+$/.test(v('phone')) && (v('phone').match(/\d/g) || []).length >= 7 && (v('phone').match(/\d/g) || []).length <= 15],
+      ['attending', !!attending],
+      ['events', attending !== 'yes' || events.length > 0],
+      ['driving', !askPermit || !!driving],
+      ['vehicleReg', driving !== 'yes' || /^[A-Z0-9]{2,8}$/.test(reg.replace(/ /g, ''))],
+    ];
+    let first = null;
+    checks.forEach(([k, ok]) => { setErr(k, !ok); if (!ok && !first) first = k; });
+    if (first) {
+      const el = first === 'attending' ? form.querySelector('[name=attending]')
+               : first === 'events' ? form.querySelector('[name=events]')
+               : first === 'driving' ? form.querySelector('[name=driving]') : $(first);
+      el.focus();
+      return;
+    }
+
+    const data = {
+      firstName: v('firstName'),
+      lastName: v('lastName'),
+      email: v('email').toLowerCase(),
+      phone: v('phone'),
+      attending,
+      events,
+      dietary: attending === 'yes' ? v('dietary') : '',
+      needsParkingPermit: driving === 'yes',
+      vehicleReg: driving === 'yes' ? reg : '',
+      message: v('message'),
+      submittedAt: new Date().toISOString(),
+    };
+
+    submit.disabled = true;
+    submit.textContent = 'Sending…';
+    try {
+      const ok = await submitRSVP(data);
+      if (ok && FIREBASE_LIVE) notifyCouple(data);   // email alert; doesn't hold up the guest
+      else if (ok) console.warn('Email alert skipped: the page is in preview mode, so nothing was saved or sent.');
+      if (!ok) throw new Error('failed');
+      if (attending === 'yes') {
+        $('thanks-title').textContent = 'Thank you, ' + data.firstName;
+        $('thanks-msg').textContent = "We’ve received your RSVP and can’t wait to celebrate with you.";
+        $('thanks-sub').textContent = 'Once your RSVP has been confirmed, your log-in details for the wedding website will be sent to ' + data.email + '.';
+      } else {
+        $('thanks-title').textContent = 'Thank you, ' + data.firstName;
+        $('thanks-msg').textContent = "We’re sorry you can’t make it, and thank you for letting us know.";
+        $('thanks-sub').textContent = 'You will be missed.';
+      }
+      if (!FIREBASE_LIVE) $('thanks-sub').textContent += ' (Preview mode: this RSVP was not saved.)';
+      page.classList.add('done');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      $('thanks').focus({ preventScroll: true });
+    } catch (err) {
+      console.error('RSVP could not be saved:', err);
+      formError.textContent = err.message === 'duplicate'
+        ? 'An RSVP has already been sent with this email address. If you need to change it, please contact the couple.'
+        : 'Something went wrong sending your RSVP. Please try again.';
+      formError.classList.add('show');
+      submit.disabled = false;
+      submit.textContent = 'Send RSVP';
+    }
   });
 })();
 </script>
